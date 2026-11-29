@@ -41,6 +41,23 @@ Already working, with nothing to wire up:
   - **Menu**: rename, reorder and hide the side rail's items.
 
   Nobody else sees it, and the API refuses everyone else.
+- **Settings that never fail a deploy** ([`@xeplr/setup`](https://www.npmjs.com/package/@xeplr/setup)) —
+  `api/setup.schema.js` describes every setting `api/env.required.js` lists.
+  On a server with no settings yet the API does not exit: it serves a **setup
+  page** on its own port (`/setup`, behind a one-time code in `api/SETUP_CODE`,
+  never printed), asks only what a person knows (database server and password,
+  database names, data folder, Super Admin email, domain), generates or works
+  out the rest (keys, the encrypted logins, email links, the first Super Admin
+  password in `api/FIRST_LOGIN`), and restarts into the app, which makes its
+  databases. The sign-in service waits meanwhile. Mail is a feature: missing,
+  the app runs without it. `deploy/api.service` and `deploy/auth.service` are
+  systemd units with `Restart=always`.
+- **App settings** for Super Admin, in the settings menu — the install's
+  settings seen and changed in place ([`@xeplr/ui-setup`](https://www.npmjs.com/package/@xeplr/ui-setup)
+  on `/api/app-settings`): secrets shown only as *set*, generated keys never
+  changeable, the database login tried before saving, every change recorded in
+  `settings_audit` (names only), then both services restart into it. A
+  `system`-scope API mapped to Super Admin alone (`migrations-auth/0006`).
 - **Flows, in every app** — your forms one after another. Designed in
   Configure UI → Flows: for each screen, the app's functions that run around
   its records (its events) and where the journey goes once it is saved — a
@@ -94,6 +111,8 @@ These are architecture decisions, not defaults to tune — each one exists becau
 | **Every file the app keeps is under `XEPLR_DATA_DIR`** — absolute, a folder per company. | `@xeplr/actions`, `@xeplr/factory`, `api/development.env` | One folder to back up, and no company reads another's files. A relative or missing folder is refused rather than read as empty. |
 | **Every data address is under `/api`.** | `api/routes`, `ui/vite.config.js` | A page path and a data path must never collide. |
 | **No guessed database names or connections.** | `api/development.env` | A wrong-but-present value starts cleanly and reads as empty data. |
+| **A missing setting never stops a deploy.** Core missing → the setup page; a feature's (mail) → that feature off; set but unreadable (a login this key cannot decrypt) → the setup page asks again. | `api/setup.schema.js`, `@xeplr/setup`, `@xeplr/base-apis` | Nobody hand-writes a production env file, and nothing crash-loops waiting for one. |
+| **App settings is Super Admin only, and audited.** | `api/routes/appSettings.js`, `migrations-auth/0006` | It rewrites the whole install for every company on it; a company admin's rights end at their company. |
 | **Email is checked at start, never fatal.** The sign-in banner shows `email ✓ …` or `✗ NOT WORKING — reason`. | `@xeplr/auth` | Sign-in works without email; activation, invite and reset links cannot be sent until `EMAIL_PROVIDER` is set. |
 
 ## Before you start
@@ -228,8 +247,9 @@ above it in `api/development.env`.
 That is deliberate. Host, port, user and password are encrypted together into a
 single string, and a guessed value would start cleanly, migrate, serve traffic,
 and read as *empty data* rather than as an error — the most expensive way for
-this to go wrong. Until you fill it in, the app refuses to start and names the
-setting.
+this to go wrong. Until you fill it in, the API serves its setup page
+(`http://127.0.0.1:<api port>/setup`, the code in `api/SETUP_CODE`) and the
+sign-in service waits — or fill it from the terminal with `npm run db:encrypt`.
 
 The same rule applies to every database name and storage path in a xeplr app:
 no defaults, ever.

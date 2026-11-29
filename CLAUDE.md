@@ -14,12 +14,15 @@ an existing app, so a template change reaches only apps generated after it.
 
 ## Templates → generated app
 - Docs the app carries: `templates/README.md`, `templates/CLAUDE.md` (the app's own map + "Create a new UI" recipe), `templates/BUILDING.md` (click vs code, every function event), `templates/api/README.md`, `templates/ui/README.md`, `templates/mobile/README.md`, `templates/api/migrations/README.md` — change them with the features they describe
-- `api/bin/www` — boot: connection check, `checkEnv`, `registerApplication('__NAME__')`, factory + app migrations, `db/setup`, `factory.init` + `publishScreens(screens.documents)`, `workflow.js`, `app()`
+- `api/setup.schema.js` — `@xeplr/setup` schema from `env.required.js` (generated keys + FIRST_LOGIN, encrypted logins from `DB_HOST`…, links from `SERVER_NAME`, `email` feature), `config(apiDir)`
+- `api/bin/www` — boot: `checkEnv({ setup })` + `setup.verify` → setup mode (`app.setupMode`) | `ensureDatabaseFor(DB_API)`, `registerApplication('__NAME__')`, factory + app migrations, `db/setup`, `factory.init` + `publishScreens(screens.documents)`, `workflow.js`, `app()`
 - `api/workflow.js` — `jobs.init({migrate:true, defaultActions:false, onFinish: engine.jobFinished})` with `engine.jobActions`, `registerWorkflow({tenantTables:false, access:true, startJob, keepSchedule: jobs.keepSchedule})`, `jobs.startScheduler()`
-- `api/app.js` (createApp, `/api` → `factory.router`, member gate), `api/routes/index.js` (`/health`, `/whoami`, `/api/workflow`), `api/routes/flows.js` (`mount()` of the workflow router), `api/routes/access.js` (design/publish = Super Admin only)
+- `api/bin/auth.js` — sign-in entry: `waitForSetup`, `restartOnChange` (production), `ensureDatabaseFor(AUTH_DB_NAME)`, `@xeplr/auth` `boot()`
+- `api/routes/appSettings.js` (`/api/app-settings`, `settingsRouter`, `requireApi` + Super Admin, audit → `settings_audit` from `api/migrations/0002`), `deploy/api.service` + `deploy/auth.service` (`Restart=always`)
+- `api/app.js` (createApp with `setup`, `setupMode()`, `/api/app-settings`, `/api` → `factory.router`, member gate), `api/routes/index.js` (`/health`, `/whoami`, `/api/workflow`), `api/routes/flows.js` (`mount()` of the workflow router), `api/routes/access.js` (design/publish = Super Admin only)
 - `api/screens/index.js` (`documents`, `models`), `api/screens/task/*` (sample entity, screens, model), `api/functions/index.js` (registered app functions), `api/models/index.js`, `api/db/setup.js`, `api/env.required.js`, `api/development.env.tpl`, `api/production.env.example`, `api/package.json`
-- `api/migrations-auth/0001_home_menu`, `0002_tasks_menu`, `0003_configure_ui_menu`, `0005_flows_menu` (0004 is tenancy's `0004_switch_menu`)
-- `ui/src/App.jsx` (routes `/home`, `/tasks`, `/forms/:form`, `/configure…`, `/flows`, `/journey/:flow`; `drawerItems`), `ui/src/menu.js` (menu keys, one place), `ui/src/main.jsx`, `ui/src/api/factory.js`, `ui/src/api/flows.js`, `ui/src/pages/*` (Tasks/EditTask sample, ConfigureUI, Forms, FormDesigner, FormRecords, Masters, MenuSettings, Flows, FlowsHome, FlowDesigner, Journey, Home), `ui/pages.json`, `ui/vite.config.js` (every API prefix proxied)
+- `api/migrations-auth/0001_home_menu`, `0002_tasks_menu`, `0003_configure_ui_menu`, `0005_flows_menu`, `0006_app_settings` (system-scope apis + menu, Super Admin only) (0004 is tenancy's `0004_switch_menu`)
+- `ui/src/App.jsx` (`/settings/app` = `@xeplr/ui-setup` `AppSettingsPage`; routes `/home`, `/tasks`, `/forms/:form`, `/configure…`, `/flows`, `/journey/:flow`; `drawerItems`), `ui/src/menu.js` (menu keys, one place), `ui/src/main.jsx`, `ui/src/api/factory.js`, `ui/src/api/flows.js`, `ui/src/pages/*` (Tasks/EditTask sample, ConfigureUI, Forms, FormDesigner, FormRecords, Masters, MenuSettings, Flows, FlowsHome, FlowDesigner, Journey, Home), `ui/pages.json`, `ui/vite.config.js` (every API prefix proxied)
 - `mobile/` — Expo app: `src/lib/app.js`, `src/app/_layout.jsx`, `login`, `index`, `forms/[form]`, `flows`, `journey/[flow]`
 - `.githooks/pre-commit` — warns on web-only pages (never blocks)
 - `templates-tenancy/` — `api/tenancy.js`, `api/routes/tenants.js` (`/api/tenants/l1`, `memberGate`), `api/migrations/0001_tenants.sql`, `api/migrations-auth/0004_switch_menu.sql`, `ui/src/tenancy.js`, `ui/src/pages/SelectScope.*`, `mobile/src/app/select.jsx`
@@ -44,6 +47,8 @@ an existing app, so a template change reaches only apps generated after it.
 - Generated scripts must not use unix-only env prefixes or shell out to `sh` (tests check).
 - Every template feature change updates the template READMEs/CLAUDE.md/BUILDING.md in the same change (workspace rule).
 - Flows' clock is `@xeplr/jobs` started in `workflow.js`; templates never add their own timers.
+- A new required setting in the template → `env.required.js` AND its description in `setup.schema.js`; the setup page / App settings must be able to give it a value (never a code default).
 
 ## Test
-- `npm test` (`node --test test/*.test.js`) — `test/cli.test.js` generates real projects into temp dirs and checks tokens, renames, tenancy on/off, flows wiring, menus, pages.json, BUILDING.md, mobile. No DB or network.
+- `npm test` (`node --test test/*.test.js`) — `test/cli.test.js` generates real projects into temp dirs and checks tokens, renames, tenancy on/off, flows wiring, menus, pages.json, BUILDING.md, mobile; `test/settings.test.js` the setup/App settings wiring. No DB or network.
+- `XEPLR_CLI_BOOT=1 PG_USER=<you> npm test` adds `test/boot.test.js`: generates an app, `npm install`s its api, boots setup mode, fills the setup page over HTTP (exit 75), boots API + sign-in (real Postgres + Redis), signs in as Super Admin, reads/checks/saves App settings (both exit 75, `settings_audit` row), drops its databases. Skipped otherwise (needs network).
