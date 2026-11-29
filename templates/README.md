@@ -42,9 +42,33 @@ locally (`ui/vite.config.js`, from `ui/.env`), nginx in production.
 
 ### Production
 
-`api/production.env.example` lists every setting (copy it to
-`api/production.env`, fill in, start with `NODE_ENV=production`). Build the UI
-(`cd ui && npm run build`) and let nginx serve it and route the paths:
+**Settings never fail a deploy** (`@xeplr/setup`, `api/setup.schema.js`).
+Start the two services with the units in `deploy/` (`api.service`,
+`auth.service` — `Restart=always`, `NODE_ENV=production`). With no
+`api/production.env` yet — or one missing something only a person knows —
+the API does not exit: it serves **the setup page** on its own port
+(`https://<domain>/setup`, or `http://127.0.0.1:__API_PORT__/setup`), behind a
+one-time code written to `api/SETUP_CODE` (read it on the server; it is never
+printed). The page asks for the database server and password, the database
+names, the data folder, the Super Admin's email and the domain; everything
+else is generated or worked out — the encryption key, the sign-in secret, the
+encrypted logins, the email links, and the first Super Admin password (in
+`api/FIRST_LOGIN`, never printed). Saving writes `api/production.env`, the
+services restart into it, and the API makes its databases. The sign-in
+service waits meanwhile instead of crash-looping. The API's port
+(`__PREFIX___PORT`) must be in the file (or the unit's environment) for the
+page to be reachable: copy `api/production.env.example` as a start.
+
+Mail (`SMTP_*`) is a feature: missing, the app runs and only the Super Admin
+can get in; `GET /setup/status` says what it needs.
+
+**After setup**, the Super Admin changes settings on **App settings** (the
+settings menu, top right; `@xeplr/ui-setup`). Generated values are never
+changeable there; secrets show only *set*; every live check (the database
+login) must pass; every change is recorded in `settings_audit` (names only,
+never values); then both services restart into it.
+
+Build the UI (`cd ui && npm run build`) and let nginx serve it and route the paths:
 
 ```nginx
 server {
@@ -55,6 +79,7 @@ server {
   location /api/          { proxy_pass http://127.0.0.1:__API_PORT__; }
   location = /health      { proxy_pass http://127.0.0.1:__API_PORT__; }
   location = /whoami      { proxy_pass http://127.0.0.1:__API_PORT__; }
+  location /setup         { proxy_pass http://127.0.0.1:__API_PORT__; }   # setup page + /setup/status
   location /              { try_files $uri /index.html; }   # the React app's own pages
 }
 ```
@@ -65,6 +90,7 @@ Every one of these checks the same sign-in token, so one login covers them all.
 
 - **Sign-in** — login, register, password reset, profile, and the admin screens for users, roles and permissions (`@xeplr/auth`, `@xeplr/ui-account`).
 - **Tasks** — a sample built from screens: a list, and a form it opens on a page of its own, saved into an ordinary `tasks` table. The form is filled in over three steps and uses every control there is — text, a dropdown, radio buttons, a tick box, a date, a date and time, several tags at once, and a file.
+- **App settings** — in the settings menu, for Super Admin: every setting the install runs with (its env file), changed in place; the app restarts into the change, and every change is recorded (`@xeplr/setup`, `@xeplr/ui-setup`). Before the first setup the API serves a setup page instead — see Production.
 - **Configure UI** — in the settings menu, for Super Admin: every form (make one, design it, publish it, add it to the side rail), every flow (screens one after another — each screen's events, and where it goes next) and the side rail itself (rename, reorder, hide).
 - **Flows** — in the side rail: the journeys people can start, run by `@xeplr/workflow-api` inside the API.
 - **A phone app** — `mobile/` (Expo): every form added to the menu, its list, add / edit, its buttons and the journeys, drawn natively from what the server holds — no screen code, nothing to change when a form is added (see `mobile/README.md`).
@@ -91,6 +117,8 @@ __WF_README__
 | A **key** and a **label**, everywhere: code uses keys (form keys, menu keys); people read labels, renamed in Configure UI. | Renaming what people see never breaks code. |
 | **`REDIS_PREFIX`** in `api/development.env` is required and unique to this app. | Apps sharing a Redis would otherwise serve each other's sessions and permissions. |
 | Designing and publishing forms is **Super Admin only**. | Publishing changes database tables. |
+| **App settings** is **Super Admin only** (a `system`-scope API); generated values (`ENCRYPTION_KEY`, `AUTH_JWT_SECRET`) are never changeable, secrets never shown, every change audited by name. | It changes the whole install, for every company on it. A new key would make every stored login unreadable. |
+| A missing setting **never stops the deploy**: core missing → the setup page; a feature's (mail) → that feature off. | Nobody hand-writes the env file; nothing crash-loops. |
 | Rules that must hold go in **server functions** (`api/functions/`), named in a screen's events; the browser only shapes what people see and send. | The browser is not a security boundary. |
 | Every data address is under **`/api`**. | A page and a data path must never collide. |
 | A screen is a **document**; a button is a **registered function and its parameters**; a page written by hand is **web only**, listed in `ui/pages.json` with the reason. | What is a document can be drawn anywhere — a phone app too. The pre-commit hook and Configure UI → Menu say which pages are not. |

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Routes, Route, Outlet, Navigate, useNavigate } from 'react-router-dom'
-import { authRoutes, authPath, NavPage, ProtectedRoute, useAccess } from '@xeplr/ui-account'
+import { authRoutes, authPath, authFetch, NavPage, ProtectedRoute, useAccess } from '@xeplr/ui-account'
+import { AppSettingsPage } from '@xeplr/ui-setup'
 import Home from './pages/Home.jsx'
 import Tasks from './pages/Tasks.jsx'
 import EditTask from './pages/EditTask.jsx'
@@ -59,7 +60,10 @@ const notifications = { count: 0, onClick: () => {} }
 const settingsOverrides = [
   { key: 'Admin', path: authPath('userRoles') },
   // Super Admin only (migrations-auth/0003): every form, and the side rail.
-  { key: 'Configure UI', path: '/configure' }
+  { key: 'Configure UI', path: '/configure' },
+  // Super Admin only (migrations-auth/0006): the install's own settings — the
+  // env file — changed in place; the app restarts into them (@xeplr/ui-setup).
+  { key: 'App settings', path: '/settings/app' }
 ]
 
 
@@ -128,6 +132,7 @@ __MT_SELECT_ROUTE__
         <Route path="/tasks/:id" element={<EditTask />} />
         <Route path="/forms/:form" element={<FormRecords />} />
         <Route path="/configure" element={<ConfigureUI />} />
+        <Route path="/settings/app" element={<AppSettingsPage base="/api/app-settings" fetch={authFetch} statusUrl="/setup/status" />} />
         <Route path="/configure/forms/:form/design/:part" element={<FormDesigner />} />
         {/* Flows — run by @xeplr/workflow inside this app's own API. */}
         <Route path="/flows" element={<FlowsHome />} />

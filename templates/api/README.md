@@ -7,8 +7,8 @@ The API (`@xeplr/base-apis`) and the sign-in service (`@xeplr/auth`), with this 
 | Command | Does |
 |---|---|
 | `npm run setup` | create both databases (`__DB_AUTH__`, `__DB_API__`), the sign-in tables, permissions and menus |
-| `npm run start-auth` | the sign-in service, port __AUTH_PORT__ — refuses to start without Redis or `REDIS_PREFIX`; its banner says whether email works |
-| `npm run start-api` | the API, port __API_PORT__ — runs `migrations/` and publishes never-published screens on start |
+| `npm run start-auth` | the sign-in service (`bin/auth.js`), port __AUTH_PORT__ — waits while the app is being set up, makes its database when missing; refuses to start without Redis or `REDIS_PREFIX`; its banner says whether email works |
+| `npm run start-api` | the API, port __API_PORT__ — core settings missing: serves the **setup page** at `/setup` instead (the code is in `SETUP_CODE`); otherwise makes `DB_API` when missing, runs `migrations/` and publishes never-published screens on start |
 | `npm run migrate:auth` | apply new `migrations-auth/*.sql` (a new menu row, say), then restart sign-in |
 | `npm run db:encrypt` | redo the encrypted database connection |
 | `npm run check-env` | check every required setting is present |
@@ -20,7 +20,11 @@ The API (`@xeplr/base-apis`) and the sign-in service (`@xeplr/auth`), with this 
 | Path | What |
 |---|---|
 | `development.env` | every setting — ports, the encrypted connection, `REDIS_PREFIX`, secrets, the super admin, email |
-| `env.required.js` | the settings that must be present; the API refuses to start and names any that are missing |
+| `env.required.js` | the settings that must be present — every library's own `requiredEnv` spread in |
+| `setup.schema.js` | how each of those gets its value (`@xeplr/setup`): generated (keys, the first Super Admin password → `FIRST_LOGIN`), worked out (the encrypted logins from `DB_HOST`/`DB_PASSWORD`, the email links from `SERVER_NAME`, `AUTH_URL`), or asked on the setup page; mail (`SMTP_*`) is the `email` feature — missing means off, not a stopped app |
+| `bin/www`, `bin/auth.js` | the API and the sign-in service: setup mode / wait for setup; in production `bin/auth.js` restarts when the env file changes (`restartOnChange`) |
+| `routes/appSettings.js` | **App settings** — `/api/app-settings` (`@xeplr/setup` `settingsRouter`): Super Admin only (`requireApi` + role), audited into `settings_audit` (`migrations/0002`), names only; restarts the API (exit 75) |
+| `../deploy/*.service` | systemd units, `Restart=always` — how a saved setting takes effect |
 | `app.js` | the Express app: the auth gate, and the routes |
 | `routes/index.js` | this app's own routes — every data address under `/api` |
 | `routes/access.js` | who may design and publish forms (Super Admin) |
@@ -34,9 +38,14 @@ The API (`@xeplr/base-apis`) and the sign-in service (`@xeplr/auth`), with this 
 
 ## Settings to know
 
+On a server none of these is typed by hand: the setup page asks what only a person knows, the rest is generated or worked out, and **App settings** changes them later (Super Admin). `SETUP_CODE` and `FIRST_LOGIN` (beside the env file, 0600) hold the setup code and the first Super Admin password — never printed.
+
+
 | Setting | |
 |---|---|
 | `REDIS_PREFIX` | **required, unique to this app** (`__NAME__:`) |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | asked by the setup page / App settings only to make the encrypted logins below; the password is cleared from the file once encrypted |
+| `SERVER_NAME` | the domain people open — the email links are built from it when they are not set |
 | `XEPLR_DATA_DIR` | **required, absolute, existing**: where every file the app keeps lives, a folder per company (`<root>/__NAME__/<company>/…`). Generated as `api/data`; on a server, somewhere backed up |
 | `__PREFIX___CONNECTION`, `AUTH_DB_CONNECTION_INFO_ENCRYPTED` | the database, encrypted — `npm run db:encrypt` |
 | `DB_API`, `AUTH_DB_NAME` | the two database names — never guessed |

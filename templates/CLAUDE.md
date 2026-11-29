@@ -76,6 +76,8 @@ Replace the bold parts. Add behaviour in the same message if you want it — "a 
 - A published screen's design lives in the **database**. Editing its `.screen.json` changes nothing afterwards: publish the change in Configure UI → Forms.
 - Every data address is under `/api` (a page and a data path must never collide). New routes go in `api/routes/index.js`, and `ui/vite.config.js` must proxy their prefix.
 - Designing and publishing are **Super Admin only** (`api/routes/access.js`); every other route checks the permission catalog.
+- **Settings never fail a deploy** (`api/setup.schema.js`, `@xeplr/setup`). A new required setting goes in `api/env.required.js` AND gets its description in `setup.schema.js` (`generated`, `derived`, `where: 'database'|'path'`, `secret`, or a feature list when the app can run without it) — never a `process.env.X || 'default'`. Core missing → the API serves `/setup`; **App settings** (`/settings/app`, `api/routes/appSettings.js`) changes them later, Super Admin only, audited in `settings_audit` (names only). Never print or log a secret, the setup code or the first password.
+- Every new API route: its `apis` row (name + group) and role mappings in a new `api/migrations-auth/000N_*.sql`, same change. Super Admin alone only for `scope 'system'` rows (like `0006_app_settings.sql`).
 - The browser is not a security boundary: anything that must hold goes in a server function, named in the screen's events.
 - Hooks and models are **methods** calling `super` — never arrow-function properties.
 - `authFetch` returns the parsed body, not a Response.

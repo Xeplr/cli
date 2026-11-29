@@ -87,6 +87,8 @@ breaks nothing.
 Activate new accounts there. Designing and publishing forms stays Super Admin
 only (`api/routes/access.js`).
 
+**App settings** (settings menu, Super Admin only): the install's own settings — database login, mail, folders, domain — changed in place; the app restarts into them (about 20 seconds). Secrets show only *set*; generated keys cannot be changed; the database login is tried before anything is saved; every change is recorded (who, when, which names). On a new server the API shows a **setup page** at `/setup` first (the code is in `api/SETUP_CODE` on the server).
+
 A button only some people may press — Reopen, for managers — checks the
 caller's roles inside its function (step 6, `system.access.roles`).
 

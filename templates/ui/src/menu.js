@@ -14,5 +14,6 @@ export const APP_MENU_KEYS = [
   'Flows',
 __MT_MENU_KEY__
   'Admin',
-  'Configure UI'
+  'Configure UI',
+  'App settings'
 ]

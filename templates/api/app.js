@@ -2,6 +2,7 @@ var createApp = require('@xeplr/base-apis/express');
 var factory = require('@xeplr/factory');
 var routes = require('./routes');
 var access = require('./routes/access');
+var appSettings = require('./routes/appSettings');
 __MT_APP_REQUIRE__
 
 // Every screen route first checks the caller may use the request's
@@ -15,9 +16,26 @@ var port = process.env.__PREFIX___PORT;
 module.exports = buildApp;
 // bin/www hands the same gate to the flows router it starts (workflow.js).
 module.exports.memberGate = memberGate;
+module.exports.setupMode = setupMode;
 
-function buildApp(extraRoutes) {
+/**
+ * Core settings missing (bin/www): NO app — the setup page on this port,
+ * served by @xeplr/setup through createApp. → { setupMode: true, ready }
+ */
+function setupMode(setupConfig, invalid) {
+  return createApp(port, '__NAME___api', { setup: Object.assign({}, setupConfig, { invalid: invalid || [] }) });
+}
+
+/**
+ * @param {object} [extraRoutes] { '<mountPath>': router }
+ * @param {object} [opts]        { setup: setup.schema.js config() + { env } } — bin/www
+ */
+function buildApp(extraRoutes, opts) {
+  opts = opts || {};
   return createApp(port, '__NAME___api', {
+    // GET /setup/status (before the gate): which features are off for which
+    // setting. bin/www already decided this is not setup mode.
+    setup: opts.setup,
     // Every route needs a valid token, checked against the auth service at
     // AUTH_URL. This app names no `middleware` of its own — it takes the
     // framework's gate rather than writing one.
@@ -30,6 +48,11 @@ function buildApp(extraRoutes) {
 __MT_APP_MIDDLEWARE__
     routes: Object.assign({}, extraRoutes || {}, {
       '/': routes,
+
+      // THE APP'S OWN SETTINGS (settings menu → App settings, Super Admin
+      // only): the env file seen and changed after setup; the app restarts
+      // into the change (routes/appSettings.js, migrations-auth/0006).
+      '/api/app-settings': appSettings(opts.setup),
 __MT_APP_ROUTES__
 
       // THE SCREENS — every form, one set of routes:
