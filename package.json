@@ -6,9 +6,9 @@
   "author": "xeppie <admin@xeplr.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Xeplr/xeplr-cli.git"
+    "url": "git+https://github.com/Xeplr/cli.git"
   },
-  "homepage": "https://github.com/Xeplr/xeplr-cli#readme",
+  "homepage": "https://github.com/Xeplr/cli#readme",
   "keywords": [
     "xeplr",
     "scaffold",
