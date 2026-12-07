@@ -19,6 +19,7 @@ npm run build     # → dist/
 | `src/api/factory.js` | the calls to the API's forms routes — with `authFetchFile`, so a form's stored pictures show as thumbnails |
 | `src/pages/Tasks.jsx` | the sample list. It opens records on a **page** (`onOpenRecord` → `/tasks/new`, `/tasks/:id`), and `EditTask.jsx` is that page — it also holds the task form's **front-end hooks** (`TaskHooks extends FactoryHooks` — every method calls `super`, including `step`, run before a stepper moves) and sends **Done** back to the list |
 | `/settings/app` (in `src/App.jsx`) | **App settings** — `@xeplr/ui-setup`'s `AppSettingsPage` on `/api/app-settings`, Super Admin only (menu row `App settings`). Re-skin it with `design={...}`; a design must render the ids in that package's README or it does not load |
+| `src/pages/Connections.jsx` (`/settings/connections`) | **Connections** — `@xeplr/ui-connections`' `ConnectionsPage` on `/api/connections` (menu row `Connections`, admins). Google Sheets, Shopify, databases, APIs, S3: each type's own fields; the open form is in the address (`?connection=`). Re-skin with `design={...}` |
 | `src/pages/ConfigureUI.jsx` | Configure UI (Super Admin): `Forms.jsx` and `MenuSettings.jsx` tabs; `FormDesigner.jsx` designs one form |
 | `src/pages/FormRecords.jsx` | opens any published form — what a form added to the menu links to |
 

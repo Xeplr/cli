@@ -54,7 +54,7 @@ function post(url, body, token) {
   return json(url, { method: 'POST', headers: headers, body: JSON.stringify(body) });
 }
 
-test('a generated app: setup mode → setup page → running app → App settings', { skip: !ON && 'set XEPLR_CLI_BOOT=1 (needs npm, Postgres, Redis)', timeout: 600000 }, async function () {
+test('a generated app: setup mode → setup page → running app → Connections → App settings', { skip: !ON && 'set XEPLR_CLI_BOOT=1 (needs npm, Postgres, Redis)', timeout: 600000 }, async function () {
   var tag = 'xcb_' + crypto.randomBytes(3).toString('hex');
   var base = 30000 + Math.floor(Math.random() * 20000);
   var ports = { ui: base, auth: base + 1, api: base + 2 };
@@ -131,6 +131,22 @@ test('a generated app: setup mode → setup page → running app → App setting
     var key = view.body.settings.find(function (s) { return s.name === 'ENCRYPTION_KEY'; });
     assert.equal(key.editable, false);
     assert.ok(!('value' in key), 'a secret has no value on the screen');
+    // Settings → Connections: the Super Admin is granted it by @xeplr/connections'
+    // migrations-auth (loaded by XEPLR_AUTH_MIGRATIONS), the table is migrated,
+    // and a Google Sheets key is saved sealed — never sent back.
+    var auth = { headers: { authorization: 'Bearer ' + token } };
+    var types = await json(api + '/api/connections/types', auth);
+    assert.equal(types.status, 200, JSON.stringify(types.body));
+    assert.ok(types.body.dataArray.some(function (t) { return t.name === 'google_sheets' && t.label === 'Google Sheets'; }));
+    var pair = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+    var keyFile = { type: 'service_account', client_email: 'reader@' + tag + '.iam.gserviceaccount.com', private_key: pair.privateKey.export({ type: 'pkcs8', format: 'pem' }) };
+    var added = await post(api + '/api/connections', { label: 'Sales sheets', connectionType: 'google_sheets', values: { key: JSON.stringify(keyFile) } }, token);
+    assert.equal(added.status, 200, JSON.stringify(added.body));
+    assert.equal(added.body.hint, 'Share each sheet with ' + keyFile.client_email + ' (Viewer is enough).');
+    var one = await json(api + '/api/connections/' + added.body.id, auth);
+    assert.deepEqual(one.body.secretsSet, ['key']);
+    assert.ok(JSON.stringify(one.body).indexOf('PRIVATE KEY') === -1, 'the key never comes back');
+
     var check = await post(api + '/api/app-settings/check', { values: { SMTP_FROM: 'nope@example.com' } }, token);
     assert.equal(check.status, 200);
     assert.ok(check.body.problems.length, 'the example address is refused');

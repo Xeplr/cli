@@ -367,7 +367,7 @@ test('the task sample is factory screens, published on startup and guarded', fun
   var www = fs.readFileSync(path.join(dir, 'api', 'bin', 'www'), 'utf8');
   assert.match(www, /factory\.publishScreens\(screens\.documents\)/);
   assert.match(fs.readFileSync(path.join(dir, 'api', 'app.js'), 'utf8'), /factory\.router\(\{\s*access: true/);
-  assert.match(fs.readFileSync(path.join(dir, 'api', 'development.env'), 'utf8'), /XEPLR_AUTH_MIGRATIONS=\.\/node_modules\/@xeplr\/factory\/migrations-auth,\.\/node_modules\/@xeplr\/workflow-api\/migrations-auth,\.\/migrations-auth/);
+  assert.match(fs.readFileSync(path.join(dir, 'api', 'development.env'), 'utf8'), /XEPLR_AUTH_MIGRATIONS=\.\/node_modules\/@xeplr\/factory\/migrations-auth,\.\/node_modules\/@xeplr\/workflow-api\/migrations-auth,\.\/node_modules\/@xeplr\/connections\/migrations-auth,\.\/migrations-auth/);
   var uiPkg = JSON.parse(fs.readFileSync(path.join(dir, 'ui', 'package.json'), 'utf8'));
   ['@xeplr/ui-factory', '@xeplr/ui-canvas', '@xeplr/ui-table', '@tanstack/react-table'].forEach(function (dep) {
     assert.ok(uiPkg.dependencies[dep], 'ui depends on ' + dep);
@@ -442,7 +442,7 @@ test('every app has flows, run by @xeplr/workflow-api inside the API, in a datab
   assert.match(read('api/development.env'), /\nDB_JOBS=demo_jobs\n/);
   assert.match(read('README.md'), /DB_JOBS/);
   assert.match(read('CLAUDE.md'), /never add a timer of your own/);
-  assert.match(read('api/development.env'), /XEPLR_AUTH_MIGRATIONS=\.\/node_modules\/@xeplr\/factory\/migrations-auth,\.\/node_modules\/@xeplr\/workflow-api\/migrations-auth,\.\/migrations-auth/);
+  assert.match(read('api/development.env'), /XEPLR_AUTH_MIGRATIONS=\.\/node_modules\/@xeplr\/factory\/migrations-auth,\.\/node_modules\/@xeplr\/workflow-api\/migrations-auth,\.\/node_modules\/@xeplr\/connections\/migrations-auth,\.\/migrations-auth/);
 
   // ONE WAY TO RUN IT: inside the API. No own-port mode, no second process.
   var www = read('api/bin/www');

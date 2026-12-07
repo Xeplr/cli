@@ -18,6 +18,10 @@ module.exports = [
   // a folder per company inside it. Absolute, and never defaulted.
   ...require('@xeplr/actions').requiredEnv,
 
+  // ENCRYPTION_KEY again — saved connections are sealed with it
+  // (@xeplr/connections names its own requirement).
+  ...require('@xeplr/connections').requiredEnv,
+
   // ── this app's own ──
   '__PREFIX___PORT',
 
