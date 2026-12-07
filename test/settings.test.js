@@ -54,7 +54,7 @@ test('the sign-in service waits for setup and restarts on a changed setting', fu
   var pkg = JSON.parse(read('api/package.json'));
   assert.equal(pkg.scripts['start-auth'], 'node ./bin/auth.js');
   assert.ok(pkg.dependencies['@xeplr/setup'], '@xeplr/setup is a dependency');
-  assert.match(pkg.dependencies['@xeplr/base-apis'], /^\^3\.1\.3$/);
+  assert.match(pkg.dependencies['@xeplr/base-apis'], /^\^3\.([3-9]|\d\d)\./, 'route catalogs need base-apis 3.3');
   assert.match(read('api/.gitignore'), /SETUP_CODE\nFIRST_LOGIN/);
 });
 
@@ -98,4 +98,30 @@ test('deploy units restart the services, which is how a saved setting takes effe
     assert.match(read(doc), /App settings/, doc + ' documents App settings');
   });
   assert.match(read('README.md'), /SETUP_CODE/);
+});
+
+test('Connections: one store for every app (@xeplr/connections) — migrated, mounted with its catalog, used by flows and jobs, a page in Settings', function () {
+  var read = app();
+  var www = read('api/bin/www');
+  assert.match(www, /extDir: \[require\('@xeplr\/connections'\)\.migrationsDir, path\.join\(__dirname, '\.\.', 'migrations'\)\]/, 'its table before the app\'s own migrations');
+  assert.match(www, /require\('@xeplr\/connections'\)\.configure\(\);/);
+  var wf = read('api/workflow.js');
+  assert.equal((wf.match(/resolveConnection: resolveConnection,/g) || []).length, 2, 'jobs and the workflow engine both resolve saved connections');
+  var appJs = read('api/app.js');
+  assert.match(appJs, /'\/api\/connections': \{\s*router: \[memberGate, require\('@xeplr\/connections'\)\.router\(\{ requireApi: require\('@xeplr\/base-apis'\)\.requireApi \}\)\],\s*catalog: require\('@xeplr\/connections'\)\.catalog/);
+  assert.match(read('api/env.required.js'), /\.\.\.require\('@xeplr\/connections'\)\.requiredEnv/);
+  ['api/development.env', 'api/production.env.example', 'api/setup.schema.js'].forEach(function (f) {
+    assert.match(read(f), /\.\/node_modules\/@xeplr\/connections\/migrations-auth/, f + ' loads its permissions');
+  });
+  assert.ok(JSON.parse(read('api/package.json')).dependencies['@xeplr/connections']);
+
+  var appJsx = read('ui/src/App.jsx');
+  assert.match(appJsx, /\{ key: 'Connections', path: '\/settings\/connections' \}/);
+  assert.match(appJsx, /<Route path="\/settings\/connections" element=\{<Connections \/>\} \/>/);
+  assert.match(read('ui/src/pages/Connections.jsx'), /createConnectionsApi\(\{ fetch: authFetch, base: '\/api\/connections' \}\)/);
+  // The menu key is the menus row's name in @xeplr/connections' migrations-auth: exactly 'Connections'.
+  assert.match(read('ui/src/menu.js'), /'Connections',/);
+  assert.ok(JSON.parse(read('ui/package.json')).dependencies['@xeplr/ui-connections']);
+  var pages = JSON.parse(read('ui/pages.json'));
+  assert.ok(pages.webOnly.some(function (p) { return p.path === '/settings/connections' && p.menu === 'Connections' && p.reason; }));
 });

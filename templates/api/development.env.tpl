@@ -46,7 +46,7 @@ AUTH_URL=http://localhost:__AUTH_PORT__
 # Sign-in setup files: the screens' permissions (@xeplr/factory's), flows'
 # (@xeplr/workflow-api's), then this app's own — menu entries and anything else
 # it adds. Comma-separated, in order.
-XEPLR_AUTH_MIGRATIONS=./node_modules/@xeplr/factory/migrations-auth,./node_modules/@xeplr/workflow-api/migrations-auth,./migrations-auth
+XEPLR_AUTH_MIGRATIONS=./node_modules/@xeplr/factory/migrations-auth,./node_modules/@xeplr/workflow-api/migrations-auth,./node_modules/@xeplr/connections/migrations-auth,./migrations-auth
 
 # ── The first account you sign in with ──
 # Created for you when you set up the database. Change the password here and

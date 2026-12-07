@@ -53,6 +53,16 @@ __MT_APP_MIDDLEWARE__
       // only): the env file seen and changed after setup; the app restarts
       // into the change (routes/appSettings.js, migrations-auth/0006).
       '/api/app-settings': appSettings(opts.setup),
+
+      // SAVED CONNECTIONS (Settings → Connections, @xeplr/ui-connections):
+      // list, add, edit, test, remove. Passwords and keys go in and never come
+      // back. Its catalog registers every route with the sign-in service; the
+      // permissions are in @xeplr/connections/migrations-auth (admins manage,
+      // Editors may see and test).
+      '/api/connections': {
+        router: [memberGate, require('@xeplr/connections').router({ requireApi: require('@xeplr/base-apis').requireApi })],
+        catalog: require('@xeplr/connections').catalog
+      },
 __MT_APP_ROUTES__
 
       // THE SCREENS — every form, one set of routes:

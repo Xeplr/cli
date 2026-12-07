@@ -87,6 +87,8 @@ breaks nothing.
 Activate new accounts there. Designing and publishing forms stays Super Admin
 only (`api/routes/access.js`).
 
+**Connections** (settings menu, admins): the systems this app reads from and writes to. **Add a connection** asks what — Google Sheets, Shopify, a database, an API, an S3 bucket — then only that type's boxes. Google Sheets is one box for the key file Google gives a service account (IAM → Service accounts → Keys → Add key → JSON); the saved connection then says which address to share each sheet with. **Try it** before saving; **Test** later. A flow step or a job picks a connection by name and gets its login only while it runs. *Click.*
+
 **App settings** (settings menu, Super Admin only): the install's own settings — database login, mail, folders, domain — changed in place; the app restarts into them (about 20 seconds). Secrets show only *set*; generated keys cannot be changed; the database login is tried before anything is saved; every change is recorded (who, when, which names). On a new server the API shows a **setup page** at `/setup` first (the code is in `api/SETUP_CODE` on the server).
 
 A button only some people may press — Reopen, for managers — checks the

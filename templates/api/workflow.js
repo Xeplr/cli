@@ -21,6 +21,9 @@
 var { registerWorkflow } = require('@xeplr/workflow-api');
 var engine = require('@xeplr/workflow-engine');
 var jobs = require('@xeplr/jobs');
+// A step's or a job's saved connection (connectionInfoId) → its login, for
+// that call only, inside the caller's company (Settings → Connections).
+var resolveConnection = require('@xeplr/connections').resolveConnection;
 
 /** Creates and migrates workflow's and its jobs' databases, starts the clock, and returns the router — already gated. */
 module.exports = async function startWorkflow(memberGate) {
@@ -31,6 +34,7 @@ module.exports = async function startWorkflow(memberGate) {
     connection: process.env.__PREFIX___CONNECTION,
     connectionName: 'jobs',
     migrate: true,
+    resolveConnection: resolveConnection,
     // Only what workflow needs: no other actions offered to a job.
     defaultActions: false,
     // A finished job resumes the step that started it.
@@ -47,6 +51,7 @@ module.exports = async function startWorkflow(memberGate) {
     tenantTables: false,
     access: true,
     mtMembershipGate: memberGate,
+    resolveConnection: resolveConnection,
     startJob: function (jobId, body) { return jobs.trigger(jobId, body, { triggerType: 'workflow' }); },
     keepSchedule: jobs.keepSchedule
   });

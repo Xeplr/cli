@@ -56,11 +56,12 @@ async function start() {
   // Migrations run ON BOOT, so starting the API is the only thing anyone has
   // to remember. Already-applied ones are skipped.
   //
-  // The screens' own table (factory_screens) first, then this app's.
+  // The screens' own table (factory_screens) first, then the saved
+  // connections' (connection_info, @xeplr/connections), then this app's.
   var result = await up({
     db: process.env.DB_API,
     dir: factory.migrationsDir,
-    extDir: path.join(__dirname, '..', 'migrations'),
+    extDir: [require('@xeplr/connections').migrationsDir, path.join(__dirname, '..', 'migrations')],
     connectionName: 'api'
   });
   console.log(result.migrations.length
@@ -70,6 +71,11 @@ async function start() {
   // AWAITED before the app is built: a model handed to genericRoute at build
   // time has no connection at all until this has finished.
   var knex = await require('../db/setup');
+
+  // SAVED CONNECTIONS (Settings → Connections): databases, APIs, S3, Shopify,
+  // Google Sheets. Sealed with ENCRYPTION_KEY; a flow step or a job names one
+  // by id and gets the login only while it runs (workflow.js).
+  require('@xeplr/connections').configure();
 
   // The screens and their models. A malformed model stops startup here,
   // rather than silently never running. What people attach through a form's

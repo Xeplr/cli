@@ -12,6 +12,7 @@
   "webOnly": [
     { "path": "/home", "menu": "Home", "reason": "The starter page that proves sign-in and the API work — replace it with your first page." },
     { "path": "/configure/flows/:flow", "reason": "The flow designer is a tool for building, used on a computer." },
+    { "path": "/settings/connections", "menu": "Connections", "reason": "Saving logins to other systems (key files, passwords) — an admin tool, used on a computer." },
     { "path": "/settings/app", "menu": "App settings", "reason": "The install's own settings (database login, mail, folders) — a Super Admin tool, used on a computer." },
     { "path": "/configure", "menu": "Configure UI", "reason": "The form designer and menu settings are tools for building, used on a computer." },
     { "path": "/configure/forms/:form/design/:part", "reason": "The form designer is a tool for building, used on a computer." }

@@ -9,6 +9,7 @@ import FlowDesigner from './pages/FlowDesigner.jsx'
 import Journey from './pages/Journey.jsx'
 import FlowsHome from './pages/FlowsHome.jsx'
 import ConfigureUI from './pages/ConfigureUI.jsx'
+import Connections from './pages/Connections.jsx'
 import { FORM_MENU_PREFIX } from './menu.js'
 import FormDesigner from './pages/FormDesigner.jsx'
 import FormRecords from './pages/FormRecords.jsx'
@@ -61,6 +62,9 @@ const settingsOverrides = [
   { key: 'Admin', path: authPath('userRoles') },
   // Super Admin only (migrations-auth/0003): every form, and the side rail.
   { key: 'Configure UI', path: '/configure' },
+  // Admins (@xeplr/connections' migrations-auth): Google Sheets, Shopify,
+  // databases, APIs, S3 — what flows and jobs read from and write to.
+  { key: 'Connections', path: '/settings/connections' },
   // Super Admin only (migrations-auth/0006): the install's own settings — the
   // env file — changed in place; the app restarts into them (@xeplr/ui-setup).
   { key: 'App settings', path: '/settings/app' }
@@ -132,6 +136,7 @@ __MT_SELECT_ROUTE__
         <Route path="/tasks/:id" element={<EditTask />} />
         <Route path="/forms/:form" element={<FormRecords />} />
         <Route path="/configure" element={<ConfigureUI />} />
+        <Route path="/settings/connections" element={<Connections />} />
         <Route path="/settings/app" element={<AppSettingsPage base="/api/app-settings" fetch={authFetch} statusUrl="/setup/status" />} />
         <Route path="/configure/forms/:form/design/:part" element={<FormDesigner />} />
         {/* Flows — run by @xeplr/workflow inside this app's own API. */}

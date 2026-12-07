@@ -15,5 +15,6 @@ export const APP_MENU_KEYS = [
 __MT_MENU_KEY__
   'Admin',
   'Configure UI',
+  'Connections',
   'App settings'
 ]
