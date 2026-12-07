@@ -24,7 +24,8 @@ an existing app, so a template change reaches only apps generated after it.
 - `api/migrations-auth/0001_home_menu`, `0002_tasks_menu`, `0003_configure_ui_menu`, `0005_flows_menu`, `0006_app_settings` (system-scope apis + menu, Super Admin only) (0004 is tenancy's `0004_switch_menu`)
 - `ui/src/App.jsx` (`/settings/app` = `@xeplr/ui-setup` `AppSettingsPage`; routes `/home`, `/tasks`, `/forms/:form`, `/configure…`, `/flows`, `/journey/:flow`; `drawerItems`), `ui/src/menu.js` (menu keys, one place), `ui/src/main.jsx`, `ui/src/api/factory.js`, `ui/src/api/flows.js`, `ui/src/pages/*` (Tasks/EditTask sample, ConfigureUI, Forms, FormDesigner, FormRecords, Masters, MenuSettings, Flows, FlowsHome, FlowDesigner, Journey, Home), `ui/pages.json`, `ui/vite.config.js` (every API prefix proxied)
 - `mobile/` — Expo app: `src/lib/app.js`, `src/app/_layout.jsx`, `login`, `index`, `forms/[form]`, `flows`, `journey/[flow]`
-- `.githooks/pre-commit` — warns on web-only pages (never blocks)
+- `.githooks/pre-commit` — `xeplr-factory pages ui --check`: fails on an unlisted route, a stale entry, a web-only page with no reason; a listed web-only page is a warning
+- `.claude/settings.json` — Claude Code PreToolUse hook → `xeplr-factory guard` (in `@xeplr/ui-factory`, `src/uiGuard.js`): asks the person before UI is drawn by hand; `.claude/agents/ui-builder.md` — the app's UI agent (reads CLAUDE.md/BUILDING.md/ui-factory rules, builds only from screens, asks instead of hand-drawing)
 - `templates-tenancy/` — `api/tenancy.js`, `api/routes/tenants.js` (`/api/tenants/l1`, `memberGate`), `api/migrations/0001_tenants.sql`, `api/migrations-auth/0004_switch_menu.sql`, `ui/src/tenancy.js`, `ui/src/pages/SelectScope.*`, `mobile/src/app/select.jsx`
 - Renamed on write (`RENAME`): `development.env.tpl` → `development.env`, `dotenv.tpl` → `.env`, `gitignore.tpl` → `.gitignore` (npm will not pack the real names)
 
@@ -38,7 +39,7 @@ an existing app, so a template change reaches only apps generated after it.
 - Generated boot order → `templates/api/bin/www`; workflow/jobs wiring → `templates/api/workflow.js`
 - A new generated route → its template + `templates/api/migrations-auth/000N_*.sql` (and `ui/vite.config.js` prefix)
 - A new side-rail item → `templates/ui/src/menu.js` + `App.jsx` `drawerItems` + a `menus` row (same key exactly)
-- What a generated app tells Claude → `templates/CLAUDE.md` (+ `__WF_CLAUDE__` in `flowsSubstitutions()`)
+- What a generated app tells Claude → `templates/CLAUDE.md` (+ `__WF_CLAUDE__` in `flowsSubstitutions()`); its UI agent → `templates/.claude/agents/ui-builder.md`; what the guard asks about → `@xeplr/ui-factory` `src/uiGuard.js` (not here)
 - Install / setup steps → `lib/setup.js` → `steps()`
 
 ## Rules and traps

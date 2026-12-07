@@ -7,6 +7,10 @@ Read `api/node_modules/@xeplr/ui-factory/AUTHORING.md` for what screens, functio
 
 **Before changing any screen or button, read the "Screens and buttons — the rules" section of `ui/node_modules/@xeplr/ui-factory/README.md` and follow it.** In short: a screen is a document; a button is a registered function and its parameters; a page written by hand is web only, listed in `ui/pages.json` with the reason — and before writing one, say so and ask whether to add the missing control to the factory instead.
 
+**UI work goes to the `ui-builder` agent** (`.claude/agents/ui-builder.md`): hand it the request in the person's words. It reads these rules first, builds only from screens, and comes back with a question instead of drawing anything by hand.
+
+**The guard** (`.claude/settings.json`, run by Claude Code before every file written) stops and asks the person when a change draws UI by hand: a page or component in `ui/src` or `mobile/src` without `@xeplr/ui-factory`, raw controls (`<input>`, `<button>`, `<table>`, `XeplrTable`…; `TextInput`, `Pressable`… on the phone), a new stylesheet, or a new `webOnly` entry in `ui/pages.json`. That question is the rule working — explain what the factory lacks and let the person decide; never get around it. The logic is `xeplr-factory guard` in `@xeplr/ui-factory`, so updating that package updates the guard.
+
 **`BUILDING.md` is the whole map for people:** every step of building this app, which ones are clicks in Configure UI and which need a function in `api/`, every function event and where the designer picks it. Keep it true when you change what the app can do.
 
 ## Create a new UI
@@ -82,6 +86,6 @@ Replace the bold parts. Add behaviour in the same message if you want it — "a 
 - Hooks and models are **methods** calling `super` — never arrow-function properties.
 - `authFetch` returns the parsed body, not a Response.
 - **Every page works on a phone.** Forms and lists from the designer stack themselves below 640px; a page written by hand puts its phone rules in the `@media (max-width: 640px)` block at the bottom of `ui/src/index.css` — inputs 16px or larger, buttons 44px tall, tables scrolling inside their own box, no fixed width wider than the screen. Do not design a second, phone-only screen.
-- **Every page is in `ui/pages.json`:** under `documents` when it is drawn from screens, under `webOnly` with the reason when it is written by hand. The pre-commit hook (`.githooks/pre-commit`, installed by `npm install` in `ui/`) warns about every web-only page and every route not listed; Configure UI → Menu tags those items "Web only". It never blocks — it makes sure nobody is surprised that a page is missing from a phone app.
+- **Every page is in `ui/pages.json`:** under `documents` when it is drawn from screens, under `webOnly` with the reason when it is written by hand. The pre-commit hook (`.githooks/pre-commit`, installed by `npm install` in `ui/`) runs `xeplr-factory pages ui --check`: a listed web-only page is a warning; a route not listed, a listed page no route has any more, or a web-only page with no reason fails the commit. Configure UI → Menu tags web-only items "Web only", so nobody is surprised that a page is missing from a phone app.
 - **Every file the app keeps is under `XEPLR_DATA_DIR`**, in the company's own folder — never a folder of your own choosing, never a relative path.
 - Sign-up needs email and `AUTH_REGISTER_ROLES` (the role a new account gets, in `api/development.env`); without either, registration is refused on purpose — never work around it by activating accounts or granting roles in SQL. An admin can activate an account from the User Roles screen.

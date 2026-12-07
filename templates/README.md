@@ -8,7 +8,8 @@ __NAME__/
 ├─ ui/         the React app                           → ui/README.md
 ├─ mobile/     the same app on a phone, drawn natively  → mobile/README.md
 ├─ BUILDING.md every step of building the app: what is a click, what needs a function
-└─ CLAUDE.md   how to change this app — for Claude, and a good read for people
+├─ CLAUDE.md   how to change this app — for Claude, and a good read for people
+└─ .claude/    Claude Code's ui-builder agent and the guard that asks you before UI is drawn by hand
 ```
 
 ## Start it
@@ -122,6 +123,7 @@ __WF_README__
 | Rules that must hold go in **server functions** (`api/functions/`), named in a screen's events; the browser only shapes what people see and send. | The browser is not a security boundary. |
 | Every data address is under **`/api`**. | A page and a data path must never collide. |
 | A screen is a **document**; a button is a **registered function and its parameters**; a page written by hand is **web only**, listed in `ui/pages.json` with the reason. | What is a document can be drawn anywhere — a phone app too. The pre-commit hook and Configure UI → Menu say which pages are not. |
+| Claude builds UI only from screens: UI work goes to the **`ui-builder` agent**, and the **guard** (`.claude/settings.json`) asks you before Claude writes a page by hand, raw controls, a stylesheet or a web-only page. The pre-commit refuses a route nobody listed in `ui/pages.json`. | A rule written down is forgotten in a long task; a check on every write is not. |
 | Every file the app keeps is under **`XEPLR_DATA_DIR`**, a folder per company. | One place to back up, and no company reads another's files. |
 
 The full list, and where each piece lives, is in `CLAUDE.md`.
