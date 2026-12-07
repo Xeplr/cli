@@ -257,7 +257,9 @@ These are not in Configure UI today. Each needs files in the project:
 
 A page written by hand is **web only**: list it in `ui/pages.json` under
 `webOnly`, with the reason, so nobody is surprised that it is missing from a
-phone app. The pre-commit hook warns about every one.
+phone app. The pre-commit hook warns about every one, and refuses a commit
+with a route nobody listed or a web-only page with no reason. When Claude is
+about to write one, it stops and asks you first (the guard, below).
 
 If a screen *nearly* says what you need, ask for the control to be added to
 `@xeplr/ui-factory` instead of writing a page around it.
@@ -283,3 +285,11 @@ and, for what a form does, say it in the same message — *"a Mark active button
 on each row"*, *"refuse an Area over 10,000"*, *"email the manager after a
 save"*. Claude writes the function, registers it under the right event and
 names it in the screen, exactly as step 6 does by hand.
+
+Claude hands UI work to the app's **`ui-builder` agent**
+(`.claude/agents/ui-builder.md`), which reads the rules before it starts and
+builds only from screens. And the app has a **guard**
+(`.claude/settings.json`): before Claude writes a page by hand, raw controls,
+a new stylesheet or a new web-only page, Claude Code stops and asks **you**.
+Say yes only if you agreed to a page written by hand; otherwise ask for the
+missing control to be added to the factory.

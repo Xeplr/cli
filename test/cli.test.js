@@ -712,10 +712,11 @@ test('every page is listed: documents, or web only with the reason — and a com
   assert.deepStrictEqual(routes.filter(function (r) { return listed.indexOf(r) === -1; }), [], 'every route of App.jsx is in pages.json');
   assert.ok(pages.webOnly.every(function (p) { return p.reason; }), 'every web-only page says why');
   assert.ok(pages.documents.some(function (p) { return p.path === '/tasks'; }), 'the sample is drawn from documents');
-  // The hook warns and never blocks; npm install in ui/ points git at it.
+  // The hook fails a commit on a page nobody accounted for (a listed web-only
+  // page stays a warning); npm install in ui/ points git at it.
   var hook = fs.readFileSync(path.join(dir, '.githooks/pre-commit'), 'utf8');
-  assert.match(hook, /xeplr-factory pages ui/);
-  assert.match(hook, /exit 0\s*$/);
+  assert.match(hook, /xeplr-factory pages ui --check \|\| exit 1/);
+  assert.match(hook, /node_modules is missing/, 'says so when the check could not run');
   if (process.platform !== 'win32') assert.ok(fs.statSync(path.join(dir, '.githooks/pre-commit')).mode & 0o100, 'the hook can run');
   assert.ok(result.written.indexOf(path.join('.githooks', 'pre-commit')) !== -1);
   var uiPkg = JSON.parse(fs.readFileSync(path.join(dir, 'ui/package.json'), 'utf8'));
@@ -801,4 +802,29 @@ test('every app gets a phone app (mobile/) with its name filled in — a multi-t
   assert.match(mtRead('mobile/src/app/_layout.jsx'), /scopeChosen\(TENANCY\.levels\)/);
   assert.match(mtRead('mobile/src/app/index.jsx'), /Switch company/);
   assert.match(mtRead('ui/src/pages/SelectScope.jsx'), /useScopeChoice\(\{ levels: tenancy\.levels \}\)/, 'the web picker is the same logic, drawn');
+});
+
+test('Claude Code in the app: the guard runs before every write, and UI work has its agent', function () {
+  var dir = path.join(tmpdir(), 'demo-claude');
+  var result = generate.generate(answers(), dir);
+  var settings = JSON.parse(fs.readFileSync(path.join(dir, '.claude/settings.json'), 'utf8'));
+  var pre = settings.hooks.PreToolUse;
+  assert.strictEqual(pre.length, 1);
+  assert.strictEqual(pre[0].matcher, 'Write|Edit|MultiEdit', 'every way Claude writes a file');
+  assert.strictEqual(pre[0].hooks[0].type, 'command');
+  assert.strictEqual(pre[0].hooks[0].command, 'node "$CLAUDE_PROJECT_DIR/ui/node_modules/@xeplr/ui-factory/bin/xeplr-factory.js" guard', 'the package\'s guard, from the app root wherever Claude was started');
+  var uiPkg = JSON.parse(fs.readFileSync(path.join(dir, 'ui/package.json'), 'utf8'));
+  assert.match(uiPkg.dependencies['@xeplr/ui-factory'], /^\^1\.(2[2-9]|[3-9]\d)\./, 'a ui-factory that has the guard and pages --check');
+  var agent = fs.readFileSync(path.join(dir, '.claude/agents/ui-builder.md'), 'utf8');
+  var front = /^---\n([\s\S]*?)\n---\n/.exec(agent);
+  assert.ok(front, 'the agent starts with its frontmatter');
+  assert.match(front[1], /^name: ui-builder$/m);
+  assert.match(front[1], /^description: .*demo/m, 'names the app');
+  assert.match(front[1], /^tools: /m);
+  assert.doesNotMatch(agent, /__[A-Z]/, 'no token left');
+  ['CLAUDE.md', 'ui/node_modules/@xeplr/ui-factory/README.md', 'AUTHORING.md', 'BUILDING.md', 'pages ui --check', 'validate'].forEach(function (s) { assert.ok(agent.indexOf(s) !== -1, 'the agent is told: ' + s); });
+  assert.ok(result.written.indexOf(path.join('.claude', 'settings.json')) !== -1);
+  var claude = fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8');
+  assert.match(claude, /UI work goes to the `ui-builder` agent/);
+  assert.match(claude, /\*\*The guard\*\*/);
 });
