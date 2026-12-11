@@ -58,12 +58,13 @@ The two services run from the units in `deploy/` (`api.service`,
 `api/production.env` yet — or one missing something only a person knows —
 the API does not exit: it serves **the setup page** on its own port
 (`https://<domain>/setup`, or `http://127.0.0.1:__API_PORT__/setup`), behind a
-one-time code written to `api/SETUP_CODE` (read it on the server; it is never
-printed). The page asks for the database server and password, the database
-names, the data folder, the Super Admin's email and the domain; everything
-else is generated or worked out — the encryption key, the sign-in secret, the
-encrypted logins, the email links, and the first Super Admin password (in
-`api/FIRST_LOGIN`, never printed). Saving writes `api/production.env`, the
+one-time code written to `api/SETUP_CODE` (deployed by `deploy.yml`, the
+run's summary shows it; it is never in a log). The page asks for the database
+server and password, the database names, the data folder, the domain, and
+the Super Admin's email and password — chosen there, so you sign in with
+them straight after; everything else is generated or worked out — the
+encryption key, the sign-in secret, the encrypted logins, the email links.
+Saving writes `api/production.env`, the
 services restart into it, and the API makes its databases. The sign-in
 service waits meanwhile instead of crash-looping. The API's port
 (`__PREFIX___PORT`) must be in the file (or the unit's environment) for the

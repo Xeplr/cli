@@ -95,6 +95,7 @@ test('a generated app: setup mode → setup page → running app → Connections
       DB_HOST: PG.host, DB_PORT: PG.port, DB_USER: PG.user, DB_PASSWORD: PG.password,
       DB_API: dbs.api, AUTH_DB_NAME: dbs.auth, DB_WORKFLOW: dbs.workflow, DB_JOBS: dbs.jobs,
       XEPLR_DATA_DIR: path.join(apiDir, 'data'), AUTH_SUPER_ADMIN_EMAIL: 'admin@' + tag + '.local',
+      AUTH_SUPER_ADMIN_PASSWORD: 'Chosen-on-the-page-1',
       SERVER_NAME: tag + '.local', AUTH_PORT: String(ports.auth)
     };
     var values = {};
@@ -107,8 +108,9 @@ test('a generated app: setup mode → setup page → running app → Connections
       assert.match(env, new RegExp('^' + n + '=.+', 'm'), n + ' was worked out');
     });
     assert.ok(!fs.existsSync(path.join(apiDir, 'SETUP_CODE')), 'the code is gone');
-    var first = fs.readFileSync(path.join(apiDir, 'FIRST_LOGIN'), 'utf8');
-    var password = /Password:\s+(\S+)/.exec(first)[1];
+    // The password was chosen on the page: nothing to read off the server.
+    assert.ok(asked.indexOf('AUTH_SUPER_ADMIN_PASSWORD') > -1, 'the setup page asks for the password');
+    var password = answers.AUTH_SUPER_ADMIN_PASSWORD;
 
     // ── 2. the running app ──
     var a2 = start(apiDir, 'bin/www', procs);

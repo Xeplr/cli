@@ -22,7 +22,8 @@
 #   <root>/shared/logs/            settings name other folders
 #   <root>/shared/SETUP_CODE       while settings are missing: the setup page's
 #                                  one-time code (0600)
-#   <root>/shared/FIRST_LOGIN      the first Super Admin's password, once set up
+#   <root>/shared/FIRST_LOGIN      only from apps generated before the setup page
+#                                  asked for the password: kept from its release
 #   <root>/shared/ACTIVE           the release serving
 #   <root>/shared/INSTANCE         the instance name, see above
 #   <root>/releases/<bundle>/      one folder per release, never edited in place
@@ -30,7 +31,8 @@
 #                                  at <root>/current/ui (nginx is not touched)
 #
 # A SETTING NEVER FAILS A DEPLOY. A first deploy with settings missing comes
-# up as the setup page (https://<domain>/setup, the code in shared/SETUP_CODE)
+# up as the setup page (https://<domain>/setup, the code in shared/SETUP_CODE
+# and in the GitHub run's summary)
 # and that counts as healthy. A release that needs a setting the serving one
 # did not is switched back to the serving one, and this names what to fill in.
 #
@@ -192,8 +194,9 @@ if [ -z "$PREVIOUS" ] && ! systemctl is-active --quiet "$INSTANCE-api"; then
   done
 fi
 
-# The first Super Admin's password is written into the release that was set
-# up. Kept in shared/ so the next release does not take it away unread.
+# An app generated before the setup page asked for the password wrote a
+# generated one into the release that was set up. Kept in shared/ so the next
+# release does not take it away unread.
 if [ -n "$PREVIOUS" ] && [ -f "$RELEASES/$PREVIOUS/api/FIRST_LOGIN" ] && [ ! -f "$SHARED/FIRST_LOGIN" ]; then
   mv "$RELEASES/$PREVIOUS/api/FIRST_LOGIN" "$SHARED/FIRST_LOGIN"
   chmod 600 "$SHARED/FIRST_LOGIN"
@@ -280,7 +283,7 @@ if [ "$STATE" = setup ]; then
   case "$SERVER_NAME" in ""|_) SETUP_URL="http://<this server>/setup (or, over an ssh tunnel, http://127.0.0.1:$API_PORT/setup)" ;;
     *) SETUP_URL="https://$SERVER_NAME/setup" ;; esac
   printf '\n\033[33m▸ waiting for its settings — open %s\033[0m\n' "$SETUP_URL"
-  echo "  the setup code is in $SHARED/SETUP_CODE on this server (never printed)"
+  echo "  the setup code is in $SHARED/SETUP_CODE on this server, and in the GitHub run's summary (never in a log)"
   echo "  the services restart into the app by themselves once the page is saved"
 else
   echo "  sign-in :$AUTH_PORT and api :$API_PORT answering"

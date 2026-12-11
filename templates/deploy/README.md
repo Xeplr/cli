@@ -27,19 +27,25 @@ it serves its setup page instead of exiting.
 | variable | `DEPLOY_PORT` | optional, default `22` |
 | variable | `DEPLOY_ROOT` | optional, default `/srv/__NAME__` (production) |
 | variable | `DEPLOY_DEV_ROOT` | optional, default `/srv/__NAME__-dev` (develop) |
+| variable | `APP_URL`, `APP_DEV_URL` | optional: the app's address (`https://app.example.com`), so the run summary links straight to the setup page |
 
 **The server, once:** Node 20+, npm, curl, unzip, PostgreSQL, Redis and nginx.
 Copy `deploy/nginx.conf.example` to `/etc/nginx/conf.d/__NAME__.conf`, set
 `server_name` and `root` (`<root>/current/ui`), reload nginx, add TLS.
 
-**Not secrets:** the database login, domain, Super Admin email and mail
-account. The first deploy brings the app up as its **setup page** —
-`https://<domain>/setup`, behind the one-time code in
-`<root>/shared/SETUP_CODE` (read it on the server; never printed). Saving it
-writes `<root>/shared/production.env`, the services restart into the app, and
-every later deploy uses the same file. The first Super Admin's password is in
-`<root>/current/api/FIRST_LOGIN` (moved to `<root>/shared/FIRST_LOGIN` on the
-next deploy) — delete it once used.
+**Not secrets:** the database login, domain, Super Admin and mail account.
+The first deploy brings the app up as its **setup page**, and **the run's
+summary on GitHub gives its link and one-time code** (set the variable
+`APP_URL`, e.g. `https://app.example.com`, for a link you can click; the code
+is also in `<root>/shared/SETUP_CODE`, never in a log). The page asks for the
+database login, the domain, and the Super Admin's email and password — chosen
+there. Saving writes `<root>/shared/production.env`, the services restart into
+the app (about 20 seconds), the code stops working, and you sign in with that
+email and password. Every later deploy uses the same file. Mistyped the
+password? It is in `<root>/shared/production.env` (`AUTH_SUPER_ADMIN_PASSWORD`).
+
+Only someone who can see the repository's Actions runs sees the code, only
+until setup is saved, and five wrong tries lock the page for a minute.
 
 ## On the server
 

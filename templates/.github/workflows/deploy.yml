@@ -23,13 +23,16 @@
 #   variable DEPLOY_PORT          optional, default 22
 #   variable DEPLOY_ROOT          optional, default /srv/__NAME__
 #   variable DEPLOY_DEV_ROOT      optional, default /srv/__NAME__-dev
+#   variable APP_URL              optional, e.g. https://app.example.com — the
+#   variable APP_DEV_URL          address the run summary links the setup page to
 #
 # On the server: node 20+, npm, curl, unzip, Postgres, Redis, nginx
 # (deploy/nginx.conf.example). Nothing else — no settings: the first deploy
-# brings the app up as its setup page (https://<domain>/setup, the code in
-# <root>/shared/SETUP_CODE), which asks for the database login, domain and
-# Super Admin, and keeps them in <root>/shared/production.env for every
-# deploy after it. See deploy/README.md.
+# brings the app up as its setup page, and THIS RUN'S SUMMARY gives its link
+# and one-time code. It asks for the database login, the domain and the Super
+# Admin's email and password, and keeps them in <root>/shared/production.env
+# for every deploy after it. Then sign in with that email and password.
+# See deploy/README.md.
 
 name: Deploy
 
@@ -175,12 +178,31 @@ jobs:
           DEPLOY_ROOT: ${{ needs.bundle.outputs.root }}
           INSTANCE: ${{ needs.bundle.outputs.instance }}
           NAME: ${{ needs.bundle.outputs.name }}
+          APP_URL: ${{ needs.bundle.outputs.target == 'dev' && vars.APP_DEV_URL || vars.APP_URL }}
         run: |
           SSH="ssh -i $HOME/.ssh/deploy_key -p $DEPLOY_PORT -o BatchMode=yes $DEPLOY_USER@$DEPLOY_HOST"
           $SSH "sudo -n mkdir -p '$DEPLOY_ROOT/releases' && sudo -n chown \$(id -un) '$DEPLOY_ROOT' '$DEPLOY_ROOT/releases' && { command -v unzip >/dev/null || sudo -n apt-get install -y -qq unzip; }"
           scp -i ~/.ssh/deploy_key -P "$DEPLOY_PORT" -o BatchMode=yes \
             "dist/$NAME.zip" "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_ROOT/releases/"
           $SSH "cd '$DEPLOY_ROOT/releases' && rm -rf '$NAME' && unzip -q '$NAME.zip' && rm '$NAME.zip' && bash '$NAME/activate.sh' --instance '$INSTANCE'"
+
+          # WAITING FOR ITS SETTINGS (a first deploy): the setup page's
+          # one-time code goes in this run's summary — never in its log — so
+          # whoever deploys can set the app up without going to the server.
+          # Only people who can see this repository's runs see it, and it stops
+          # working the moment setup is saved.
+          code="$($SSH "cat '$DEPLOY_ROOT/shared/SETUP_CODE' 2>/dev/null" || true)"
+          if [ -n "$code" ]; then
+            {
+              echo "### Waiting for its settings"
+              echo "Open **${APP_URL:-https://<your domain>}/setup** and enter the setup code:"
+              echo
+              echo "    $code"
+              echo
+              echo "It asks for the database login, the Super Admin's email and password; then sign in with those. The code stops working once setup is saved."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::Waiting for its settings — the setup code is in this run's summary."
+          fi
 
       - name: Summary
         if: always()

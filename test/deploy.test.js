@@ -112,3 +112,15 @@ test('the workflow: develop deploys the dev copy, main by button, secrets checke
     assert.match(fs.readFileSync(path.join(dir, doc), 'utf8'), /deploy\//, doc + ' points at deploy/');
   });
 });
+
+test('nothing to fetch from the server: the code is in the run summary, the password is chosen', function () {
+  var dir = app();
+  var wf = fs.readFileSync(path.join(dir, '.github/workflows/deploy.yml'), 'utf8');
+  assert.match(wf, /cat '\$DEPLOY_ROOT\/shared\/SETUP_CODE'/, 'the deploy reads the code');
+  assert.match(wf, />> "\$GITHUB_STEP_SUMMARY"/, 'into the summary');
+  assert.doesNotMatch(wf, /echo "\$code"|echo \$code/, 'never into the log');
+  assert.match(wf, /vars\.APP_URL/);
+  var schema = fs.readFileSync(path.join(dir, 'api/setup.schema.js'), 'utf8');
+  assert.match(schema, /AUTH_SUPER_ADMIN_PASSWORD: \{ secret: true, label: 'Super Admin password'/, 'asked on the page');
+  assert.doesNotMatch(schema, /generate: 'password'|FIRST_LOGIN/, 'never generated into a file');
+});

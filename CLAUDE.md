@@ -14,7 +14,7 @@ an existing app, so a template change reaches only apps generated after it.
 
 ## Templates → generated app
 - Docs the app carries: `templates/README.md`, `templates/CLAUDE.md` (the app's own map + "Create a new UI" recipe), `templates/BUILDING.md` (click vs code, every function event), `templates/api/README.md`, `templates/ui/README.md`, `templates/mobile/README.md`, `templates/api/migrations/README.md` — change them with the features they describe
-- `api/setup.schema.js` — `@xeplr/setup` schema from `env.required.js` (generated keys + FIRST_LOGIN, encrypted logins from `DB_HOST`…, links from `SERVER_NAME`, `email` feature), `config(apiDir)`
+- `api/setup.schema.js` — `@xeplr/setup` schema from `env.required.js` (generated keys, the Super Admin's email + password asked, encrypted logins from `DB_HOST`…, links from `SERVER_NAME`, `email` feature), `config(apiDir)`
 - `api/bin/www` — boot: `checkEnv({ setup })` + `setup.verify` → setup mode (`app.setupMode`) | `ensureDatabaseFor(DB_API)`, `registerApplication('__NAME__')`, factory + app migrations, `db/setup`, `factory.init` + `publishScreens(screens.documents)`, `workflow.js`, `app()`
 - `api/workflow.js` — `jobs.init({migrate:true, defaultActions:false, onFinish: engine.jobFinished})` with `engine.jobActions`, `registerWorkflow({tenantTables:false, access:true, startJob, keepSchedule: jobs.keepSchedule})`, `jobs.startScheduler()`
 - `api/bin/auth.js` — sign-in entry: `waitForSetup`, `restartOnChange` (production), `ensureDatabaseFor(AUTH_DB_NAME)`, `@xeplr/auth` `boot()`

@@ -57,13 +57,13 @@ function about(encrypt, decrypt) {
       locked: 'Encrypts the stored database logins: a new key would make every one of them unreadable.' },
     AUTH_JWT_SECRET: { kind: 'generated', generate: 'hex', secret: true, label: 'Sign-in token secret',
       locked: 'Signs every sign-in: made once and kept.' },
-    AUTH_SUPER_ADMIN_PASSWORD: { kind: 'generated', generate: 'password', secret: true, label: 'Super Admin password',
-      locked: 'Used once, to make the first Super Admin. Change the password from the account menu instead.',
-      // Never printed: a deploy's output ends up in logs.
-      note: { file: 'FIRST_LOGIN', label: 'The first sign-in', text: function(pw, v) {
-        return 'Super Admin: ' + (v.AUTH_SUPER_ADMIN_EMAIL || '(AUTH_SUPER_ADMIN_EMAIL)') + '\n' +
-          'Password:    ' + pw + '\n\nChange it after the first login, then delete this file.\n';
-      } } },
+    // CHOSEN on the setup page, next to the email — so whoever sets the app up
+    // signs in straight after, with nothing to read off the server. (Kept in
+    // the env file like every setting: mistyped, it can be read there.)
+    AUTH_SUPER_ADMIN_PASSWORD: { secret: true, label: 'Super Admin password',
+      help: 'The first sign-in, with the email above. At least 10 characters — change it after the first login.',
+      validate: function(v) { return v.length < 10 ? 'at least 10 characters' : null; },
+      locked: 'Used once, to make the first Super Admin. Change the password from the account menu instead.' },
 
     DB_HOST: { input: true, label: 'Database server', help: 'The Postgres server every database of this app lives on, e.g. 127.0.0.1.' },
     DB_PORT: { input: true, optional: true, label: 'Database port', help: 'Empty means 5432.' },
