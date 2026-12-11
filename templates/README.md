@@ -49,8 +49,13 @@ beside the earlier releases, switches the services, health-checks and rolls
 back if it does not come up. `.github/workflows/deploy.yml` runs both: a push
 to `develop` deploys the dev copy, `main` deploys production from the Actions
 tab. It needs `DEPLOY_HOST`, `DEPLOY_USER` and `DEPLOY_SSH_KEY` as GitHub
-secrets — the whole list, the server's layout and doing it by hand are in
-**[`deploy/README.md`](deploy/README.md)**.
+secrets. The ports come from the repository variables `API_PORT` / `AUTH_PORT`
+(`API_DEV_PORT` / `AUTH_DEV_PORT` for the dev copy) and are written into the
+server's env file; unset, the file keeps its own, and a first deploy takes
+`__API_PORT__` / `__AUTH_PORT__`. The whole list, the server's layout and doing
+it by hand are in **[`deploy/README.md`](deploy/README.md)**.
+`.github/workflows/ci.yml` checks every push: no known vulnerability, the
+pages check, the UI build, the API's tests.
 
 **Settings never fail a deploy** (`@xeplr/setup`, `api/setup.schema.js`).
 The two services run from the units in `deploy/` (`api.service`,
@@ -70,8 +75,8 @@ service waits meanwhile instead of crash-looping. The API's port
 (`__PREFIX___PORT`) must be in the file (or the unit's environment) for the
 page to be reachable: copy `api/production.env.example` as a start.
 Deployed by `activate.sh`, the settings live in `<root>/shared/production.env`
-(made from that example on the first deploy, with the data and log folders
-beside it), the setup code in `<root>/shared/SETUP_CODE`, and both outlive
+(made from that example on the first deploy, with the data, log and upload
+folders beside it), the setup code in `<root>/shared/SETUP_CODE`, and both outlive
 every release.
 
 Mail (`SMTP_*`) is a feature: missing, the app runs and only the Super Admin

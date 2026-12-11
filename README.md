@@ -60,7 +60,12 @@ Already working, with nothing to wire up:
   push to `develop` deploys a dev copy, `main` deploys production from a
   button. It needs three GitHub secrets — `DEPLOY_HOST`, `DEPLOY_USER` (with
   passwordless sudo), `DEPLOY_SSH_KEY` — and no settings: the first deploy is
-  the setup page. Everything is in the app's `deploy/README.md`.
+  the setup page. The ports come from the repository variables `API_PORT` /
+  `AUTH_PORT` (`API_DEV_PORT` / `AUTH_DEV_PORT` for the dev copy), written into
+  the server's env file; unset, the file keeps its own, else the generated
+  port. Everything is in the app's `deploy/README.md`.
+- **CI** — `.github/workflows/ci.yml`: on every push, no known vulnerability,
+  the pages check, the UI build, the API's tests.
 - **App settings** for Super Admin, in the settings menu — the install's
   settings seen and changed in place ([`@xeplr/ui-setup`](https://www.npmjs.com/package/@xeplr/ui-setup)
   on `/api/app-settings`): secrets shown only as *set*, generated keys never

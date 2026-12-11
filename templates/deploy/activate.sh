@@ -7,6 +7,14 @@
 #   <root>/releases/<bundle>/activate.sh                   install, switch, health-check
 #   <root>/releases/<bundle>/activate.sh --instance __NAME__-dev
 #                                                          a second copy on this server
+#   <root>/releases/<bundle>/activate.sh --api-port 19400 --auth-port 19401
+#                                                          the ports, written into the settings
+#
+# THE PORTS. --api-port / --auth-port (the workflow passes its API_PORT /
+# AUTH_PORT variables, API_DEV_PORT / AUTH_DEV_PORT for the dev copy) are
+# written into shared/production.env. Not given: the settings keep the ports
+# they have; none there: the default — the ports this app was generated with
+# (api/production.env.example), +10 for a second copy.
 #
 # THE INSTANCE NAME is what the services are called: __NAME__-api,
 # __NAME__-auth and the __NAME__-logs command. A second copy on the same
@@ -18,8 +26,9 @@
 # Layout it expects (and creates), <root> being two levels up from here:
 #
 #   <root>/shared/production.env   the one settings file, kept across releases
-#   <root>/shared/data/            XEPLR_DATA_DIR and LOG_DIR, unless the
-#   <root>/shared/logs/            settings name other folders
+#   <root>/shared/data/            XEPLR_DATA_DIR, LOG_DIR and UPLOAD_DIR
+#   <root>/shared/logs/            (sign-in's profile pictures), unless the
+#   <root>/shared/uploads/         settings name other folders
 #   <root>/shared/SETUP_CODE       while settings are missing: the setup page's
 #                                  one-time code (0600)
 #   <root>/shared/FIRST_LOGIN      only from apps generated before the setup page
@@ -54,10 +63,14 @@ APP="__NAME__"
 PORT_KEY="__PREFIX___PORT"
 
 ASKED_INSTANCE=""
+GIVEN_API_PORT=""
+GIVEN_AUTH_PORT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --instance) ASKED_INSTANCE="${2:-}"; shift ;;
-    -h|--help) sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --api-port) GIVEN_API_PORT="${2:-}"; shift ;;
+    --auth-port) GIVEN_AUTH_PORT="${2:-}"; shift ;;
+    -h|--help) sed -n '2,50p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "activate: unknown option $1" >&2; exit 2 ;;
   esac
   shift
@@ -139,6 +152,49 @@ if [ ! -f "$ENV_SHARED" ]; then
   fi
   echo "  made from api/production.env.example — what is blank is asked on the setup page"
 fi
+
+# As it was before this deploy: a rollback puts it back, so ports changed for
+# this release do not stay changed for the release put back.
+cp -p "$ENV_SHARED" "$SHARED/production.env.before-deploy"
+
+# Sign-in's profile pictures (@xeplr/auth reads UPLOAD_DIR, else ./uploads):
+# a relative folder would be inside one release, gone at the next switch.
+case "$(envof "$ENV_SHARED" UPLOAD_DIR)" in
+  /*) ;;
+  *) setenv "$ENV_SHARED" UPLOAD_DIR "$SHARED/uploads"; echo "  UPLOAD_DIR -> $SHARED/uploads" ;;
+esac
+
+# ── ports ────────────────────────────────────────────────────────────────
+#
+# Given (the workflow's variables) → written. Not given → the settings keep
+# theirs. None there → the default: the generated port, +10 for a second copy.
+
+say "ports"
+port_ok() { [[ "$1" =~ ^[0-9]+$ ]] && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]; }
+set_port() {
+  local key="$1" given="$2" variable="$3" have dflt
+  have="$(envof "$ENV_SHARED" "$key")"
+  if [ -n "$given" ]; then
+    port_ok "$given" || die "$variable is \"$given\" — a port is a number from 1 to 65535"
+    [ "$have" = "$given" ] || setenv "$ENV_SHARED" "$key" "$given"
+    echo "  $key=$given (given: $variable, the deploy's port variable)"
+  elif [ -n "$have" ]; then
+    echo "  $key=$have (kept)"
+  else
+    dflt="$(envof "$HERE/api/production.env.example" "$key")"
+    [ -n "$dflt" ] || die "no $key: give $variable, or set it in $ENV_SHARED"
+    [ "$INSTANCE" = "$APP" ] || dflt="$((dflt + 10))"
+    setenv "$ENV_SHARED" "$key" "$dflt"
+    echo "  $key=$dflt (the default)"
+  fi
+}
+set_port "$PORT_KEY" "$GIVEN_API_PORT" "--api-port"
+set_port AUTH_PORT "$GIVEN_AUTH_PORT" "--auth-port"
+# Where this server reaches sign-in: follows AUTH_PORT.
+AUTH_URL_WANT="http://127.0.0.1:$(envof "$ENV_SHARED" AUTH_PORT)"
+[ "$(envof "$ENV_SHARED" AUTH_URL)" = "$AUTH_URL_WANT" ] || setenv "$ENV_SHARED" AUTH_URL "$AUTH_URL_WANT"
+[ "$(envof "$ENV_SHARED" "$PORT_KEY")" != "$(envof "$ENV_SHARED" AUTH_PORT)" ] || die "the API and sign-in cannot share a port"
+
 cp "$ENV_SHARED" "$HERE/api/production.env"
 chmod 600 "$HERE/api/production.env"
 
@@ -150,7 +206,7 @@ AUTH_PORT="$(envval AUTH_PORT)"
 
 # Storage the settings name somewhere this user cannot create (/var/lib…):
 # made here and handed over.
-for var in LOG_DIR XEPLR_DATA_DIR; do
+for var in LOG_DIR XEPLR_DATA_DIR UPLOAD_DIR; do
   dir="$(envval "$var")"
   case "$dir" in /*) sudo mkdir -p "$dir" && sudo chown "$RUN_AS" "$dir" ;; esac
 done
@@ -253,6 +309,10 @@ wait_healthy() {
 }
 rollback() {
   say "rolling back to $PREVIOUS"
+  # Its settings as they were, and the ports it answers on.
+  cp -p "$SHARED/production.env.before-deploy" "$ENV_SHARED"
+  API_PORT="$(envof "$RELEASES/$PREVIOUS/api/production.env" "$PORT_KEY")"
+  AUTH_PORT="$(envof "$RELEASES/$PREVIOUS/api/production.env" AUTH_PORT)"
   switch_to "$PREVIOUS"
   wait_healthy || die "$1, and $PREVIOUS did not come up either after rolling back — $INSTANCE-logs api"
 }

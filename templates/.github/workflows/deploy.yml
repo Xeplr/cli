@@ -25,6 +25,16 @@
 #   variable DEPLOY_DEV_ROOT      optional, default /srv/__NAME__-dev
 #   variable APP_URL              optional, e.g. https://app.example.com — the
 #   variable APP_DEV_URL          address the run summary links the setup page to
+#   variable API_PORT             optional: the ports production listens on,
+#   variable AUTH_PORT            written into <root>/shared/production.env
+#   variable API_DEV_PORT         optional: the same for the dev copy (develop).
+#   variable AUTH_DEV_PORT        Production's ports never reach dev.
+#
+# PORTS: a port variable that is set wins and is written into the server's
+# shared/production.env on that deploy. One that is not set leaves the env
+# file's value alone; a first deploy with neither takes the generated port
+# (+10 for the dev copy, so both fit on one server). nginx must point at the
+# same ports (deploy/nginx.conf.example).
 #
 # On the server: node 20+, npm, curl, unzip, Postgres, Redis, nginx
 # (deploy/nginx.conf.example). Nothing else — no settings: the first deploy
@@ -67,6 +77,8 @@ jobs:
       root: ${{ steps.target.outputs.root }}
       instance: ${{ steps.target.outputs.instance }}
       target: ${{ steps.target.outputs.target }}
+      api_port: ${{ steps.target.outputs.api_port }}
+      auth_port: ${{ steps.target.outputs.auth_port }}
     steps:
       - uses: actions/checkout@v4
 
@@ -80,12 +92,18 @@ jobs:
           IN_SKIP_TESTS: ${{ inputs.skip_tests }}
           PROD_ROOT: ${{ vars.DEPLOY_ROOT || '/srv/__NAME__' }}
           DEV_ROOT: ${{ vars.DEPLOY_DEV_ROOT || '/srv/__NAME__-dev' }}
+          PROD_API_PORT: ${{ vars.API_PORT }}
+          PROD_AUTH_PORT: ${{ vars.AUTH_PORT }}
+          DEV_API_PORT: ${{ vars.API_DEV_PORT }}
+          DEV_AUTH_PORT: ${{ vars.AUTH_DEV_PORT }}
         run: |
           if [ "$REF" = refs/heads/develop ]; then
             target=dev; root="$DEV_ROOT"; instance=__NAME__-dev
+            api_port="$DEV_API_PORT"; auth_port="$DEV_AUTH_PORT"; api_var=API_DEV_PORT; auth_var=AUTH_DEV_PORT
             if [ "$EVENT" = push ]; then deploy=true; skip=false; else deploy="$IN_DEPLOY"; skip="$IN_SKIP_TESTS"; fi
           elif [ "$REF" = refs/heads/main ]; then
             target=production; root="$PROD_ROOT"; instance=__NAME__
+            api_port="$PROD_API_PORT"; auth_port="$PROD_AUTH_PORT"; api_var=API_PORT; auth_var=AUTH_PORT
             deploy="$IN_DEPLOY"; skip="$IN_SKIP_TESTS"
           else
             if [ "$IN_DEPLOY" = true ]; then
@@ -93,8 +111,22 @@ jobs:
               exit 1
             fi
             target=none; root=""; instance=""; deploy=false; skip="$IN_SKIP_TESTS"
+            api_port=""; auth_port=""
           fi
-          { echo "target=$target"; echo "root=$root"; echo "instance=$instance"; echo "deploy=$deploy"; echo "skip_tests=$skip"; } >> "$GITHUB_OUTPUT"
+          # A port variable that is set must be a port — refused here, before the build.
+          for pair in "$api_var=$api_port" "$auth_var=$auth_port"; do
+            v="${pair#*=}"
+            [ -z "$v" ] && continue
+            if ! [[ "$v" =~ ^[0-9]+$ ]] || [ "$v" -lt 1 ] || [ "$v" -gt 65535 ]; then
+              echo "::error::${pair%%=*} is \"$v\" — a port is a number from 1 to 65535 (Settings → Secrets and variables → Actions → Variables)."
+              exit 1
+            fi
+          done
+          if [ -n "$api_port" ] && [ "$api_port" = "$auth_port" ]; then
+            echo "::error::$api_var and $auth_var are both $api_port — the API and sign-in need different ports."
+            exit 1
+          fi
+          { echo "target=$target"; echo "root=$root"; echo "instance=$instance"; echo "deploy=$deploy"; echo "skip_tests=$skip"; echo "api_port=$api_port"; echo "auth_port=$auth_port"; } >> "$GITHUB_OUTPUT"
           echo "::notice::$target — deploy $deploy${root:+ to $root ($instance)}"
 
       # Checked BEFORE the build, so a missing secret fails in seconds.
@@ -179,12 +211,16 @@ jobs:
           INSTANCE: ${{ needs.bundle.outputs.instance }}
           NAME: ${{ needs.bundle.outputs.name }}
           APP_URL: ${{ needs.bundle.outputs.target == 'dev' && vars.APP_DEV_URL || vars.APP_URL }}
+          API_PORT: ${{ needs.bundle.outputs.api_port }}
+          AUTH_PORT: ${{ needs.bundle.outputs.auth_port }}
         run: |
+          # Only the ports this copy's variables give; none → the env file keeps its own.
+          PORTS="${API_PORT:+ --api-port '$API_PORT'}${AUTH_PORT:+ --auth-port '$AUTH_PORT'}"
           SSH="ssh -i $HOME/.ssh/deploy_key -p $DEPLOY_PORT -o BatchMode=yes $DEPLOY_USER@$DEPLOY_HOST"
           $SSH "sudo -n mkdir -p '$DEPLOY_ROOT/releases' && sudo -n chown \$(id -un) '$DEPLOY_ROOT' '$DEPLOY_ROOT/releases' && { command -v unzip >/dev/null || sudo -n apt-get install -y -qq unzip; }"
           scp -i ~/.ssh/deploy_key -P "$DEPLOY_PORT" -o BatchMode=yes \
             "dist/$NAME.zip" "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_ROOT/releases/"
-          $SSH "cd '$DEPLOY_ROOT/releases' && rm -rf '$NAME' && unzip -q '$NAME.zip' && rm '$NAME.zip' && bash '$NAME/activate.sh' --instance '$INSTANCE'"
+          $SSH "cd '$DEPLOY_ROOT/releases' && rm -rf '$NAME' && unzip -q '$NAME.zip' && rm '$NAME.zip' && bash '$NAME/activate.sh' --instance '$INSTANCE'$PORTS"
 
           # WAITING FOR ITS SETTINGS (a first deploy): the setup page's
           # one-time code goes in this run's summary — never in its log — so

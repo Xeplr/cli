@@ -124,3 +124,34 @@ test('nothing to fetch from the server: the code is in the run summary, the pass
   assert.match(schema, /AUTH_SUPER_ADMIN_PASSWORD: \{ secret: true, label: 'Super Admin password'/, 'asked on the page');
   assert.doesNotMatch(schema, /generate: 'password'|FIRST_LOGIN/, 'never generated into a file');
 });
+
+test('ports: the repository variables win, else the env file keeps its own, else the generated port', function () {
+  var dir = app();
+  var wf = fs.readFileSync(path.join(dir, '.github/workflows/deploy.yml'), 'utf8');
+  // Chosen by branch in the shell, so production's never leak into dev.
+  assert.match(wf, /PROD_API_PORT: \$\{\{ vars\.API_PORT \}\}/);
+  assert.match(wf, /PROD_AUTH_PORT: \$\{\{ vars\.AUTH_PORT \}\}/);
+  assert.match(wf, /DEV_API_PORT: \$\{\{ vars\.API_DEV_PORT \}\}/);
+  assert.match(wf, /DEV_AUTH_PORT: \$\{\{ vars\.AUTH_DEV_PORT \}\}/);
+  assert.doesNotMatch(wf, /vars\.API_DEV_PORT \|\| vars\.API_PORT|vars\.API_PORT \|\| /, 'no fallback from dev to production');
+  assert.match(wf, /a port is a number from 1 to 65535/, 'checked before the build');
+  assert.match(wf, /\$\{API_PORT:\+ --api-port '\$API_PORT'\}\$\{AUTH_PORT:\+ --auth-port '\$AUTH_PORT'\}/, 'passed only when set');
+  assert.match(wf, /activate\.sh' --instance '\$INSTANCE'\$PORTS/);
+
+  var activate = fs.readFileSync(path.join(dir, 'deploy/activate.sh'), 'utf8');
+  assert.match(activate, /--api-port\) GIVEN_API_PORT=/);
+  assert.match(activate, /--auth-port\) GIVEN_AUTH_PORT=/);
+  assert.match(activate, /set_port "\$PORT_KEY" "\$GIVEN_API_PORT"/);
+  assert.match(activate, /set_port AUTH_PORT "\$GIVEN_AUTH_PORT"/);
+  assert.match(activate, /\(kept\)/, 'unset: the file keeps its own');
+  assert.match(activate, /dflt="\$\(\(dflt \+ 10\)\)"/, 'a second instance, 10 above');
+  assert.match(activate, /setenv "\$ENV_SHARED" AUTH_URL "\$AUTH_URL_WANT"/, 'AUTH_URL follows AUTH_PORT');
+  assert.match(activate, /production\.env\.before-deploy" "\$ENV_SHARED"/, 'a roll back restores the file');
+  assert.match(activate, /setenv "\$ENV_SHARED" UPLOAD_DIR "\$SHARED\/uploads"/, 'uploads outlive the release');
+
+  var ci = fs.readFileSync(path.join(dir, '.github/workflows/ci.yml'), 'utf8');
+  assert.doesNotMatch(ci, /__[A-Z][A-Z0-9_]*[A-Z0-9]__/);
+  assert.match(ci, /npm audit --prefix api --audit-level=low/);
+  assert.match(ci, /xeplr-factory pages ui --check/);
+});
+
