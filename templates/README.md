@@ -43,8 +43,17 @@ locally (`ui/vite.config.js`, from `ui/.env`), nginx in production.
 
 ### Production
 
+**Deploying is `deploy/`** — the same three scripts as Xeplr Analytics:
+`deploy/bundle.sh` builds a zip, its `activate.sh` installs it on the server
+beside the earlier releases, switches the services, health-checks and rolls
+back if it does not come up. `.github/workflows/deploy.yml` runs both: a push
+to `develop` deploys the dev copy, `main` deploys production from the Actions
+tab. It needs `DEPLOY_HOST`, `DEPLOY_USER` and `DEPLOY_SSH_KEY` as GitHub
+secrets — the whole list, the server's layout and doing it by hand are in
+**[`deploy/README.md`](deploy/README.md)**.
+
 **Settings never fail a deploy** (`@xeplr/setup`, `api/setup.schema.js`).
-Start the two services with the units in `deploy/` (`api.service`,
+The two services run from the units in `deploy/` (`api.service`,
 `auth.service` — `Restart=always`, `NODE_ENV=production`). With no
 `api/production.env` yet — or one missing something only a person knows —
 the API does not exit: it serves **the setup page** on its own port
@@ -59,6 +68,10 @@ services restart into it, and the API makes its databases. The sign-in
 service waits meanwhile instead of crash-looping. The API's port
 (`__PREFIX___PORT`) must be in the file (or the unit's environment) for the
 page to be reachable: copy `api/production.env.example` as a start.
+Deployed by `activate.sh`, the settings live in `<root>/shared/production.env`
+(made from that example on the first deploy, with the data and log folders
+beside it), the setup code in `<root>/shared/SETUP_CODE`, and both outlive
+every release.
 
 Mail (`SMTP_*`) is a feature: missing, the app runs and only the Super Admin
 can get in; `GET /setup/status` says what it needs.
@@ -69,12 +82,13 @@ changeable there; secrets show only *set*; every live check (the database
 login) must pass; every change is recorded in `settings_audit` (names only,
 never values); then both services restart into it.
 
-Build the UI (`cd ui && npm run build`) and let nginx serve it and route the paths:
+nginx serves the built UI and routes the paths (`deploy/nginx.conf.example`
+is the whole site, ready to copy):
 
 ```nginx
 server {
   server_name app.example.com;
-  root /srv/__NAME__/ui/dist;
+  root /srv/__NAME__/current/ui;
 
   location /auth/api/     { proxy_pass http://127.0.0.1:__AUTH_PORT__; }
   location /api/          { proxy_pass http://127.0.0.1:__API_PORT__; }

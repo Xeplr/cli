@@ -52,6 +52,15 @@ Already working, with nothing to wire up:
   databases. The sign-in service waits meanwhile. Mail is a feature: missing,
   the app runs without it. `deploy/api.service` and `deploy/auth.service` are
   systemd units with `Restart=always`.
+- **A deployer, the same as Xeplr Analytics'** — `deploy/bundle.sh` zips the
+  built UI and the API (its lockfile included); on the server the zip's
+  `activate.sh` keeps one `shared/production.env` across releases, `npm ci`s,
+  switches the services, health-checks and rolls back to the previous release
+  if the new one does not come up. `.github/workflows/deploy.yml` does both: a
+  push to `develop` deploys a dev copy, `main` deploys production from a
+  button. It needs three GitHub secrets — `DEPLOY_HOST`, `DEPLOY_USER` (with
+  passwordless sudo), `DEPLOY_SSH_KEY` — and no settings: the first deploy is
+  the setup page. Everything is in the app's `deploy/README.md`.
 - **App settings** for Super Admin, in the settings menu — the install's
   settings seen and changed in place ([`@xeplr/ui-setup`](https://www.npmjs.com/package/@xeplr/ui-setup)
   on `/api/app-settings`): secrets shown only as *set*, generated keys never
@@ -223,6 +232,7 @@ Two ways, both in the running app's project:
 | `api/` | `npx xeplr-factory screens screens/<form>/<form>.entity.json -o screens/<form> --no-pages` | a form's screens, server functions and model from its spec |
 | `api/` | `npx xeplr-factory validate <screen>.json` | check a screen document |
 | `ui/` | `npm run dev` | the app |
+| the project | `./deploy/bundle.sh` | a deployable zip in `dist/` — see `deploy/README.md` |
 
 ## Changing the database connection later
 

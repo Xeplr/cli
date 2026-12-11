@@ -25,7 +25,8 @@ The API (`@xeplr/base-apis`) and the sign-in service (`@xeplr/auth`), with this 
 | `bin/www`, `bin/auth.js` | the API and the sign-in service: setup mode / wait for setup; in production `bin/auth.js` restarts when the env file changes (`restartOnChange`) |
 | `/api/connections` (in `app.js`) | **Saved connections** — `@xeplr/connections`' router with its catalog, behind the member gate: list, add, edit, test, remove. Table `connection_info` in this app's database (its migrations run before `migrations/`), logins sealed with `ENCRYPTION_KEY`. Admins manage, Editors may see and test (`node_modules/@xeplr/connections/migrations-auth`, in `XEPLR_AUTH_MIGRATIONS`). `workflow.js` gives `resolveConnection` to jobs and the workflow engine: a step's `connectionInfoId` becomes the login for that call only |
 | `routes/appSettings.js` | **App settings** — `/api/app-settings` (`@xeplr/setup` `settingsRouter`): Super Admin only (`requireApi` + role), audited into `settings_audit` (`migrations/0002`), names only; restarts the API (exit 75) |
-| `../deploy/*.service` | systemd units, `Restart=always` — how a saved setting takes effect |
+| `../deploy/*.service` | systemd units, `Restart=always` — how a saved setting takes effect; rendered per release by `../deploy/install.sh` |
+| `../deploy/` | `bundle.sh` → a zip; on the server its `activate.sh` installs, switches, health-checks, rolls back (`../deploy/README.md`). Under it the settings are `<root>/shared/production.env`, which `setup.schema.js` `config()` writes too (`alsoWrite`) |
 | `app.js` | the Express app: the auth gate, and the routes |
 | `routes/index.js` | this app's own routes — every data address under `/api` |
 | `routes/access.js` | who may design and publish forms (Super Admin) |

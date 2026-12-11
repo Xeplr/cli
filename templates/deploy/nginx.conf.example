@@ -1,0 +1,33 @@
+# __NAME__ — an example nginx site. Nothing installs it: copy it to
+# /etc/nginx/conf.d/__NAME__.conf, set server_name and root, then:
+#   sudo nginx -t && sudo systemctl reload nginx
+# and add TLS: sudo certbot --nginx -d app.example.com
+#
+# root is <root>/current/ui — activate.sh moves `current` to the release that
+# is serving, so nginx never needs changing on a deploy. The ports are the
+# ones in <root>/shared/production.env (__PREFIX___PORT, AUTH_PORT): change
+# them here too if you change them there (a second copy has its own, +10).
+#
+# /setup is the setup page (first deploy) and /setup/status. proxy_buffering
+# off lets live updates through as they happen. client_max_body_size: nginx
+# refuses bodies over 1 MB unless told — files people attach go to /api.
+
+server {
+    listen 80;
+    server_name app.example.com;
+
+    root /srv/__NAME__/current/ui;
+
+    location /auth/api/ { proxy_pass http://127.0.0.1:__AUTH_PORT__; }
+    location /api/ {
+        proxy_pass http://127.0.0.1:__API_PORT__;
+        proxy_buffering off;
+        client_max_body_size 50m;
+    }
+    location = /health  { proxy_pass http://127.0.0.1:__API_PORT__; }
+    location = /whoami  { proxy_pass http://127.0.0.1:__API_PORT__; }
+    location /setup     { proxy_pass http://127.0.0.1:__API_PORT__; }
+
+    # The React app's own pages: a refresh on /tasks still loads the app.
+    location / { try_files $uri /index.html; }
+}

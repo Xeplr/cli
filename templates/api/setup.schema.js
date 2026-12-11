@@ -21,6 +21,7 @@
  *
  *   config(apiDir, env) → { schema, envFile, codeFile, title }
  */
+var fs = require('fs');
 var path = require('path');
 var setup = require('@xeplr/setup');
 
@@ -125,16 +126,29 @@ function schemaFor(env, required, encrypt, decrypt) {
   });
 }
 
-/** This process's schema and env file: <api>/<NODE_ENV>.env, the code file beside it. */
+/**
+ * This process's schema and env file: <api>/<NODE_ENV>.env, the code file beside it.
+ *
+ * DEPLOYED BY deploy/activate.sh the api runs from <root>/releases/<bundle>/api,
+ * and a new release replaces that folder. The long-lived settings are
+ * <root>/shared/production.env (activate.sh copies it into each release), so
+ * the setup page and App settings write there too (alsoWrite) — otherwise the
+ * next deploy would bring back the settings from before — and the setup code
+ * goes in shared/, where activate.sh says to look.
+ */
 function config(apiDir, env, opts) {
   opts = opts || {};
   env = env || process.env;
   var crypto = opts.crypto || require('@xeplr/utils/isomorphic/crypto');
   var envFile = path.join(apiDir, (env.NODE_ENV || 'development') + '.env');
+  var releases = path.dirname(path.dirname(path.resolve(apiDir)));
+  var shared = path.join(path.dirname(releases), 'shared');
+  var underActivate = path.basename(releases) === 'releases' && fs.existsSync(path.join(shared, 'production.env'));
   return {
     schema: schemaFor(env, opts.required || require('./env.required.js'), crypto.encrypt, crypto.decrypt),
     envFile: envFile,
-    codeFile: path.join(apiDir, 'SETUP_CODE'),
+    alsoWrite: underActivate ? [path.join(shared, 'production.env')] : [],
+    codeFile: path.join(underActivate ? shared : apiDir, 'SETUP_CODE'),
     title: '__NAME__'
   };
 }
