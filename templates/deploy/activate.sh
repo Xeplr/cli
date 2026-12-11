@@ -18,6 +18,7 @@
 #                                  release's api/production.env links to it, so
 #                                  the setup page and App settings write it
 #   <root>/shared/logs/            LOG_DIR, unless the env file says otherwise
+#   <root>/shared/uploads/         UPLOAD_DIR (profile pictures), likewise
 #   <root>/shared/FIRST_LOGIN      the generated Super Admin password (0600)
 #   <root>/shared/SETUP_CODE       while settings are missing: the setup page's
 #                                  one-time code (0600), deleted once saved

@@ -19,9 +19,10 @@
 // prepare  what can be generated or worked out (keys, the first Super Admin
 //          password → FIRST_LOGIN beside the file, the encrypted database
 //          login, the email links) written into the file where empty — the
-//          same prepare() the setup page runs. LOG_DIR, when empty or
-//          relative, becomes logs/ beside the file: a relative one would be
-//          inside a release, and gone with it. Exits 3 naming what only a
+//          same prepare() the setup page runs. LOG_DIR and UPLOAD_DIR (sign-
+//          in's profile pictures), when empty or relative, become logs/ and
+//          uploads/ beside the file: a relative one would be inside a
+//          release, and gone with it. Exits 3 naming what only a
 //          person knows: the API then asks for it on its setup page.
 //
 // Never prints a value that is a secret: names only.
@@ -77,13 +78,18 @@ function ports(file, example, apiGiven, authGiven) {
 async function prepare(file, apiDir) {
   var cfg = fromApi(apiDir)(path.join(path.resolve(apiDir), 'setup.schema.js'))
     .config(path.resolve(apiDir), Object.assign({}, process.env, values(file), { NODE_ENV: 'production' }));
-  var logDir = values(file).LOG_DIR;
-  if (!logDir || !path.isAbsolute(logDir)) {
-    var logs = path.join(path.dirname(path.resolve(file)), 'logs');
-    fs.mkdirSync(logs, { recursive: true });
-    setup.envFile.setValues(file, { LOG_DIR: logs });
-    console.log('  LOG_DIR -> ' + logs);
-  }
+  // Folders that would otherwise be relative — inside one release, or beside
+  // them — and gone at the next switch: the app's logs, and sign-in's
+  // profile pictures (@xeplr/auth reads UPLOAD_DIR, else ./uploads).
+  [['LOG_DIR', 'logs'], ['UPLOAD_DIR', 'uploads']].forEach(function(pair) {
+    var now = values(file)[pair[0]];
+    if (now && path.isAbsolute(now)) return;
+    var dir = path.join(path.dirname(path.resolve(file)), pair[1]);
+    fs.mkdirSync(dir, { recursive: true });
+    var set = {}; set[pair[0]] = dir;
+    setup.envFile.setValues(file, set);
+    console.log('  ' + pair[0] + ' -> ' + dir);
+  });
   var out = await setup.prepare(file, cfg.schema);
   (out.filled || []).forEach(function(f) { console.log('  filled in ' + f); });
   fs.chmodSync(file, 0o600);

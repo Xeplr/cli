@@ -74,6 +74,7 @@ The server needs Node 22+ for every user, Postgres and Redis. On it:
 /data/__NAME__/shared/SETUP_CODE       the setup page's one-time code, while settings are missing
 /data/__NAME__/shared/FIRST_LOGIN      the first Super Admin password
 /data/__NAME__/shared/logs/            LOG_DIR
+/data/__NAME__/shared/uploads/         UPLOAD_DIR — profile pictures (the app's files are under XEPLR_DATA_DIR)
 /data/__NAME__/releases/<release>/     one folder per release (the newest 5 kept)
 /data/__NAME__/current                 → the release serving; nginx serves current/ui
 ```
