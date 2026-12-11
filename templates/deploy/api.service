@@ -1,25 +1,30 @@
-# __NAME__ — the api service. Copy to /etc/systemd/system/__NAME__-api.service,
-# change the paths and user if yours differ, then:
-#   systemctl daemon-reload && systemctl enable --now __NAME__-api
+# __NAME__ — the API (and, until it is set up, the setup page).
+#
+# Rendered and installed by deploy/activate.sh as /etc/systemd/system/
+# __NAME__-api.service: @RELEASE@, @USER@ and @NODE@ are filled in with the
+# release folder, the deploy user and the Node it runs. To run it by hand
+# instead, replace those three yourself.
 #
 # Restart=always IS PART OF HOW SETTINGS WORK. The setup page and the App
 # settings page write api/production.env and exit with code 75; this unit
-# starts the service again into the new settings (RestartSec, then the boot —
-# the App settings page tells people about 20 seconds).
+# starts the service again into the new settings.
 [Unit]
 Description=__NAME__: the API (and, until it is set up, the setup page)
-After=network-online.target postgresql.service redis-server.service
+After=network-online.target postgresql.service redis-server.service __NAME__-auth.service
+Wants=network-online.target
 
 [Service]
 Type=simple
-User=__NAME__
-Group=__NAME__
-WorkingDirectory=/srv/__NAME__/api
+User=@USER@
+WorkingDirectory=@RELEASE@/api
 Environment=NODE_ENV=production
-ExecStart=/usr/bin/env node bin/www
+ExecStart=@NODE@ bin/www
 Restart=always
 RestartSec=5
+# Migrations run at startup; a cold database can take longer than 90 s.
+TimeoutStartSec=600
 PrivateTmp=true
+SyslogIdentifier=__NAME__-api
 
 [Install]
 WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+# __NAME__ — an example nginx site. Nothing installs it: copy it to
+# /etc/nginx/conf.d/__NAME__.conf, set server_name (and the ports, if the
+# Deploy workflow's API_PORT / AUTH_PORT variables changed them), then
+#   sudo nginx -t && sudo systemctl reload nginx
+# and add HTTPS (e.g. sudo certbot --nginx -d <your domain>).
+#
+# The ports are production.env's: __PREFIX___PORT (the API, __API_PORT__ by
+# default) and AUTH_PORT (sign-in, __AUTH_PORT__). root follows the release
+# serving: deploy/activate.sh moves <root>/current with every switch.
+
+server {
+    listen 80;
+    server_name app.example.com;
+
+    root /data/__NAME__/current/ui;
+
+    location /auth/api/ { proxy_pass http://127.0.0.1:__AUTH_PORT__; }
+    location /api/      { proxy_pass http://127.0.0.1:__API_PORT__; client_max_body_size 50m; }
+    location = /health  { proxy_pass http://127.0.0.1:__API_PORT__; }
+    location = /whoami  { proxy_pass http://127.0.0.1:__API_PORT__; }
+    location /setup     { proxy_pass http://127.0.0.1:__API_PORT__; }   # setup page + /setup/status
+
+    location / { try_files $uri /index.html; }   # the React app's own pages
+}

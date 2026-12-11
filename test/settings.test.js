@@ -20,7 +20,9 @@ function app(extra) {
     secrets: { encryptionKey: 'k'.repeat(64), jwtSecret: 'j'.repeat(64) },
     connection: ''
   }, extra || {}), dir);
-  return function read(rel) { return fs.readFileSync(path.join(dir, rel), 'utf8'); };
+  var read = function (rel) { return fs.readFileSync(path.join(dir, rel), 'utf8'); };
+  read.dir = dir;
+  return read;
 }
 
 test('the API boots into setup mode instead of exiting on a missing setting', function () {
@@ -91,7 +93,9 @@ test('deploy units restart the services, which is how a saved setting takes effe
     var unit = read('deploy/' + svc + '.service');
     assert.match(unit, /^Restart=always$/m);
     assert.match(unit, /^Environment=NODE_ENV=production$/m);
-    assert.match(unit, new RegExp('ExecStart=/usr/bin/env node bin/' + (svc === 'api' ? 'www' : 'auth\\.js')));
+    // Rendered by deploy/activate.sh with the release, its user and its Node.
+    assert.match(unit, new RegExp('ExecStart=@NODE@ bin/' + (svc === 'api' ? 'www' : 'auth\\.js')));
+    assert.match(unit, /^WorkingDirectory=@RELEASE@\/api$/m);
     assert.match(unit, /demo-/);
   });
   ['README.md', 'api/README.md', 'ui/README.md', 'CLAUDE.md', 'BUILDING.md'].forEach(function (doc) {
@@ -124,4 +128,41 @@ test('Connections: one store for every app (@xeplr/connections) — migrated, mo
   assert.ok(JSON.parse(read('ui/package.json')).dependencies['@xeplr/ui-connections']);
   var pages = JSON.parse(read('ui/pages.json'));
   assert.ok(pages.webOnly.some(function (p) { return p.path === '/settings/connections' && p.menu === 'Connections' && p.reason; }));
+});
+
+test('every generated app has the deployer: Deploy workflow, release script, activate.sh', function () {
+  var read = app();
+  var deploy = read('.github/workflows/deploy.yml');
+  assert.match(deploy, /^on:\n  workflow_dispatch:/m, 'deploy is run by hand');
+  ['DEPLOY_HOST', 'DEPLOY_USER', 'DEPLOY_SSH_KEY'].forEach(function (s) { assert.match(deploy, new RegExp('secrets\\.' + s)); });
+  // The ports: from the API_PORT / AUTH_PORT variables when set, passed only then.
+  assert.match(deploy, /API_PORT: \$\{\{ vars\.API_PORT \}\}/);
+  assert.match(deploy, /AUTH_PORT: \$\{\{ vars\.AUTH_PORT \}\}/);
+  assert.match(deploy, /--api-port \$API_PORT/);
+  assert.match(deploy, /--auth-port \$AUTH_PORT/);
+  assert.match(deploy, /default 19201/, 'the default sign-in port is the generated one');
+  assert.match(read('.github/workflows/ci.yml'), /pages ui --check/);
+  // …and with no variable the default is the generated port, from the example env.
+  var example = read('api/production.env.example');
+  assert.match(example, /^DEMO_PORT=19202$/m);
+  assert.match(example, /^AUTH_PORT=19201$/m);
+  var activate = read('deploy/activate.sh');
+  assert.match(activate, /^APP="demo"$/m);
+  assert.match(activate, /^API_PORT_KEY="DEMO_PORT"$/m);
+  assert.match(activate, /--api-port\)/);
+  assert.match(read('deploy/env.cjs'), /var API_PORT_KEY = 'DEMO_PORT';/);
+  assert.match(read('.gitignore'), /^dist\/$/m);
+  assert.match(read('deploy/nginx.conf.example'), /root \/data\/demo\/current\/ui;/);
+  assert.match(read('scripts/bundle.sh'), /git archive --format=tar HEAD api deploy/);
+});
+
+test('the deployer\'s scripts are executable and parse', function () {
+  var dir = app().dir;
+  var cp = require('child_process');
+  ['scripts/bundle.sh', 'deploy/activate.sh'].forEach(function (f) {
+    var file = path.join(dir, f);
+    if (process.platform !== 'win32') assert.ok(fs.statSync(file).mode & 0o100, f + ' is executable');
+    cp.execFileSync('bash', ['-n', file]);
+  });
+  cp.execFileSync(process.execPath, ['--check', path.join(dir, 'deploy/env.cjs')]);
 });

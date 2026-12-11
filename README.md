@@ -52,6 +52,19 @@ Already working, with nothing to wire up:
   databases. The sign-in service waits meanwhile. Mail is a feature: missing,
   the app runs without it. `deploy/api.service` and `deploy/auth.service` are
   systemd units with `Restart=always`.
+- **A deployer** — GitHub → Actions → **Deploy** (`.github/workflows/deploy.yml`)
+  builds a release (`scripts/bundle.sh`: the committed `api/`, the built pages,
+  `deploy/`), copies it to your server over SSH (secrets `DEPLOY_HOST`,
+  `DEPLOY_USER`, `DEPLOY_SSH_KEY`) and runs its `activate.sh`: `npm ci`, the
+  settings kept in `<root>/shared/production.env` across releases, the two
+  services switched to it, a health check (setup mode counts as healthy), and
+  the previous release put back when it does not answer. **Ports** come from
+  the repo variables `API_PORT` and `AUTH_PORT` when set; otherwise the server
+  keeps the ones it has, or takes the defaults — the ports you gave
+  `xeplr new`. **CI** (`.github/workflows/ci.yml`) checks every push: no known
+  vulnerability, the pages check, the UI builds. Tried for real on Ubuntu 24.04
+  with systemd: first deploy into setup mode, a deploy with `API_PORT` set,
+  and a broken release rolled back.
 - **App settings** for Super Admin, in the settings menu — the install's
   settings seen and changed in place ([`@xeplr/ui-setup`](https://www.npmjs.com/package/@xeplr/ui-setup)
   on `/api/app-settings`): secrets shown only as *set*, generated keys never
@@ -113,6 +126,7 @@ These are architecture decisions, not defaults to tune — each one exists becau
 | **Every data address is under `/api`.** | `api/routes`, `ui/vite.config.js` | A page path and a data path must never collide. |
 | **No guessed database names or connections.** | `api/development.env` | A wrong-but-present value starts cleanly and reads as empty data. |
 | **A missing setting never stops a deploy.** Core missing → the setup page; a feature's (mail) → that feature off; set but unreadable (a login this key cannot decrypt) → the setup page asks again. | `api/setup.schema.js`, `@xeplr/setup`, `@xeplr/base-apis` | Nobody hand-writes a production env file, and nothing crash-loops waiting for one. |
+| **Deploys are one button, and a broken release is rolled back.** Ports: the `API_PORT` / `AUTH_PORT` variables, else the server's own, else the generated defaults. | `.github/workflows/deploy.yml`, `scripts/bundle.sh`, `deploy/activate.sh`, `deploy/env.cjs` | A release that does not answer never stays serving; the settings live outside every release, so a deploy never asks for them again. |
 | **App settings is Super Admin only, and audited.** | `api/routes/appSettings.js`, `migrations-auth/0006` | It rewrites the whole install for every company on it; a company admin's rights end at their company. |
 | **Email is checked at start, never fatal.** The sign-in banner shows `email ✓ …` or `✗ NOT WORKING — reason`. | `@xeplr/auth` | Sign-in works without email; activation, invite and reset links cannot be sent until `EMAIL_PROVIDER` is set. |
 

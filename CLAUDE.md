@@ -26,6 +26,7 @@ an existing app, so a template change reaches only apps generated after it.
 - `mobile/` — Expo app: `src/lib/app.js`, `src/app/_layout.jsx`, `login`, `index`, `forms/[form]`, `flows`, `journey/[flow]`
 - `.githooks/pre-commit` — `xeplr-factory pages ui --check`: fails on an unlisted route, a stale entry, a web-only page with no reason; a listed web-only page is a warning
 - `.claude/settings.json` — Claude Code PreToolUse hook → `xeplr-factory guard` (in `@xeplr/ui-factory`, `src/uiGuard.js`): asks the person before UI is drawn by hand; `.claude/agents/ui-builder.md` — the app's UI agent (reads CLAUDE.md/BUILDING.md/ui-factory rules, builds only from screens, asks instead of hand-drawing)
+- The deployer: `.github/workflows/deploy.yml` (manual; secrets `DEPLOY_*`; variables `API_PORT`/`AUTH_PORT` → `--api-port`/`--auth-port` only when set), `.github/workflows/ci.yml`, `scripts/bundle.sh` (git archive `api deploy` + `ui/dist` → `dist/<app>-<time>-<sha>.zip`), `deploy/activate.sh` (npm ci, shared env + link, ports, prepare, units rendered from `@RELEASE@`/`@USER@`/`@NODE@`, switch, health — setup mode counts — rollback, prune), `deploy/env.cjs` (`get`/`ports`/`prepare`, with the app's own `@xeplr/setup`), `deploy/nginx.conf.example`, root `gitignore.tpl` (`dist/`); `EXECUTABLE` in `lib/generate/index.js` keeps their bit
 - `templates-tenancy/` — `api/tenancy.js`, `api/routes/tenants.js` (`/api/tenants/l1`, `memberGate`), `api/migrations/0001_tenants.sql`, `api/migrations-auth/0004_switch_menu.sql`, `ui/src/tenancy.js`, `ui/src/pages/SelectScope.*`, `mobile/src/app/select.jsx`
 - Renamed on write (`RENAME`): `development.env.tpl` → `development.env`, `dotenv.tpl` → `.env`, `gitignore.tpl` → `.gitignore` (npm will not pack the real names)
 
@@ -41,6 +42,7 @@ an existing app, so a template change reaches only apps generated after it.
 - A new side-rail item → `templates/ui/src/menu.js` + `App.jsx` `drawerItems` + a `menus` row (same key exactly)
 - What a generated app tells Claude → `templates/CLAUDE.md` (+ `__WF_CLAUDE__` in `flowsSubstitutions()`); its UI agent → `templates/.claude/agents/ui-builder.md`; what the guard asks about → `@xeplr/ui-factory` `src/uiGuard.js` (not here)
 - Install / setup steps → `lib/setup.js` → `steps()`
+- How a release is built / activated / which ports → `templates/scripts/bundle.sh` / `templates/deploy/activate.sh` / `templates/deploy/env.cjs` `ports()`; the workflow → `templates/.github/workflows/deploy.yml`
 
 ## Rules and traps
 - Generated code is CommonJS + `var` (api); the CLI refuses an occupied folder before asking anything.
@@ -48,6 +50,7 @@ an existing app, so a template change reaches only apps generated after it.
 - Generated scripts must not use unix-only env prefixes or shell out to `sh` (tests check).
 - Every template feature change updates the template READMEs/CLAUDE.md/BUILDING.md in the same change (workspace rule).
 - Flows' clock is `@xeplr/jobs` started in `workflow.js`; templates never add their own timers.
+- Deployer placeholders inside units are `@RELEASE@`/`@USER@`/`@NODE@`, never `__X__` (that is a CLI token: `fill()` throws on an unknown one). Tested for real only in a systemd container (README → "A deployer"); `settings.test.js` checks the generated files, modes and `bash -n`.
 - A new required setting in the template → `env.required.js` AND its description in `setup.schema.js`; the setup page / App settings must be able to give it a value (never a code default).
 
 ## Test

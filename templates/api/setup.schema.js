@@ -21,6 +21,7 @@
  *
  *   config(apiDir, env) → { schema, envFile, codeFile, title }
  */
+var fs = require('fs');
 var path = require('path');
 var setup = require('@xeplr/setup');
 
@@ -131,10 +132,14 @@ function config(apiDir, env, opts) {
   env = env || process.env;
   var crypto = opts.crypto || require('@xeplr/utils/isomorphic/crypto');
   var envFile = path.join(apiDir, (env.NODE_ENV || 'development') + '.env');
+  // Deployed (deploy/activate.sh), the env file is a link to <root>/shared/
+  // production.env, kept across releases: the setup code goes beside the real
+  // file, where the deploy says to look, not into one release's folder.
+  var realDir = fs.existsSync(envFile) ? path.dirname(fs.realpathSync(envFile)) : apiDir;
   return {
     schema: schemaFor(env, opts.required || require('./env.required.js'), crypto.encrypt, crypto.decrypt),
     envFile: envFile,
-    codeFile: path.join(apiDir, 'SETUP_CODE'),
+    codeFile: path.join(realDir, 'SETUP_CODE'),
     title: '__NAME__'
   };
 }

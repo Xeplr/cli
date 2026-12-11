@@ -41,24 +41,58 @@ locally (`ui/vite.config.js`, from `ui/.env`), nginx in production.
 | `/api/workflow/…` | flows — `@xeplr/workflow-api`, inside the API | `API_URL` | `127.0.0.1:<__PREFIX___PORT>` |
 | `/api/…`, `/health`, `/whoami` | the API | `API_URL` | `127.0.0.1:<__PREFIX___PORT>` |
 
-### Production
+### Production — the Deploy workflow
+
+**Deploy is one button:** GitHub → Actions → **Deploy** → Run workflow
+(`.github/workflows/deploy.yml`). It builds a release (`scripts/bundle.sh`:
+the committed `api/`, the built pages, `deploy/`), copies it to your server
+over SSH and runs its `activate.sh` there, which installs it (`npm ci`),
+switches the two services to it, checks they answer, and **puts the previous
+release back** if they do not. **CI** (`.github/workflows/ci.yml`) checks every
+push: no known vulnerability, the pages check, the UI builds.
+
+Set these once in the repo (Settings → Secrets and variables → Actions):
+
+| | name | |
+|---|---|---|
+| secret | `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` | the server, a login with passwordless sudo, its private key |
+| secret | `DEPLOY_KNOWN_HOSTS` | optional — `ssh-keyscan <host>`; without it the host key is trusted on first sight |
+| variable | `DEPLOY_PORT`, `DEPLOY_ROOT` | optional — SSH port (22), where releases live (`/data/__NAME__`) |
+| variable | **`API_PORT`** | optional — the API's port, written into `production.env` as `__PREFIX___PORT` |
+| variable | **`AUTH_PORT`** | optional — the sign-in service's port (`AUTH_PORT`) |
+
+**The ports:** a port variable that is set is written into the server's env
+file on every deploy. Not set: the server keeps the port its env file already
+has, or — the first time — takes the **default**, the port this app was
+generated with (API `__API_PORT__`, sign-in `__AUTH_PORT__`). Changing a port
+later means changing the variable and deploying; update nginx to match.
+
+The server needs Node 22+ for every user, Postgres and Redis. On it:
+
+```
+/data/__NAME__/shared/production.env   the settings, kept across releases (each release's api/production.env links here)
+/data/__NAME__/shared/SETUP_CODE       the setup page's one-time code, while settings are missing
+/data/__NAME__/shared/FIRST_LOGIN      the first Super Admin password
+/data/__NAME__/shared/logs/            LOG_DIR
+/data/__NAME__/releases/<release>/     one folder per release (the newest 5 kept)
+/data/__NAME__/current                 → the release serving; nginx serves current/ui
+```
 
 **Settings never fail a deploy** (`@xeplr/setup`, `api/setup.schema.js`).
-Start the two services with the units in `deploy/` (`api.service`,
-`auth.service` — `Restart=always`, `NODE_ENV=production`). With no
-`api/production.env` yet — or one missing something only a person knows —
-the API does not exit: it serves **the setup page** on its own port
-(`https://<domain>/setup`, or `http://127.0.0.1:__API_PORT__/setup`), behind a
-one-time code written to `api/SETUP_CODE` (read it on the server; it is never
-printed). The page asks for the database server and password, the database
-names, the data folder, the Super Admin's email and the domain; everything
-else is generated or worked out — the encryption key, the sign-in secret, the
-encrypted logins, the email links, and the first Super Admin password (in
-`api/FIRST_LOGIN`, never printed). Saving writes `api/production.env`, the
-services restart into it, and the API makes its databases. The sign-in
-service waits meanwhile instead of crash-looping. The API's port
-(`__PREFIX___PORT`) must be in the file (or the unit's environment) for the
-page to be reachable: copy `api/production.env.example` as a start.
+The deploy fills in everything that can be generated or worked out — the
+encryption key, the sign-in secret, the first Super Admin password (in
+`shared/FIRST_LOGIN`, never printed), the encrypted database login (from
+`DB_HOST` / `DB_PASSWORD`), the email links (from `SERVER_NAME`). What only a
+person knows (the database server and password, the database names, the data
+folder, the Super Admin's email, the domain) is asked on **the setup page**:
+the first deploy ends with the API in setup mode — healthy, waiting — at
+`https://<domain>/setup` (or `http://127.0.0.1:<API port>/setup` over an SSH
+tunnel), behind the one-time code in `shared/SETUP_CODE` (read it on the
+server; it is never printed). Saving writes `production.env`, the services
+restart into it, and the API makes its databases. A release already serving
+is never taken down for a setting a new release needs: nothing is switched,
+and the deploy names what to fill in. The sign-in service waits meanwhile
+instead of crash-looping.
 
 Mail (`SMTP_*`) is a feature: missing, the app runs and only the Super Admin
 can get in; `GET /setup/status` says what it needs.
@@ -69,12 +103,13 @@ changeable there; secrets show only *set*; every live check (the database
 login) must pass; every change is recorded in `settings_audit` (names only,
 never values); then both services restart into it.
 
-Build the UI (`cd ui && npm run build`) and let nginx serve it and route the paths:
+nginx routes the paths (`deploy/nginx.conf.example` — copy it, set the
+domain, and the ports if the variables changed them):
 
 ```nginx
 server {
   server_name app.example.com;
-  root /srv/__NAME__/ui/dist;
+  root /data/__NAME__/current/ui;
 
   location /auth/api/     { proxy_pass http://127.0.0.1:__AUTH_PORT__; }
   location /api/          { proxy_pass http://127.0.0.1:__API_PORT__; }
@@ -86,6 +121,10 @@ server {
 ```
 
 Every one of these checks the same sign-in token, so one login covers them all.
+
+**By hand, without GitHub:** `./scripts/bundle.sh`, copy the zip into
+`<root>/releases/` on the server, unzip it there and run
+`<release>/activate.sh [--api-port N] [--auth-port N]`.
 
 ## What is in it
 

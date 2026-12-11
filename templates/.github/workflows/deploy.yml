@@ -1,0 +1,142 @@
+# Deploy __NAME__: build a release and make it the one serving on your server.
+#
+# MANUAL: Actions → Deploy → Run workflow. A release is something somebody
+# takes to a server, not one per commit.
+#
+# What it does: builds dist/<release>.zip (scripts/bundle.sh), copies it to
+# <DEPLOY_ROOT>/releases/ over SSH and runs its activate.sh there — which
+# installs, switches, checks the app answers and rolls back if it does not.
+#
+# ── what it needs (Settings → Secrets and variables → Actions) ───────────
+#
+#   secret    DEPLOY_HOST         the server's name or IP, reachable over SSH
+#   secret    DEPLOY_USER         a login with passwordless sudo (systemctl)
+#   secret    DEPLOY_SSH_KEY      that login's private key (the whole file)
+#   secret    DEPLOY_KNOWN_HOSTS  optional: `ssh-keyscan <host>` output; without
+#                                 it the host key is trusted on first sight
+#   variable  DEPLOY_PORT         optional SSH port, default 22
+#   variable  DEPLOY_ROOT         optional, default /data/__NAME__ — releases/
+#                                 and shared/production.env live under it
+#   variable  API_PORT            optional: the API's port, written into
+#                                 production.env (__PREFIX___PORT). Not set:
+#                                 the server's env file keeps its own, or
+#                                 takes the default __API_PORT__
+#   variable  AUTH_PORT           optional: the sign-in service's port
+#                                 (AUTH_PORT), default __AUTH_PORT__
+#
+# The server needs Node 22+ for every user, Postgres and Redis. The first
+# deploy starts the API in SETUP MODE: open https://<domain>/setup and type
+# the one-time code from <DEPLOY_ROOT>/shared/SETUP_CODE (never printed here).
+
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      # Checked first, so a missing secret fails in seconds and names itself.
+      - name: Preflight
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          API_PORT: ${{ vars.API_PORT }}
+          AUTH_PORT: ${{ vars.AUTH_PORT }}
+        run: |
+          missing=""
+          [ -n "$DEPLOY_HOST" ]    || missing="$missing DEPLOY_HOST"
+          [ -n "$DEPLOY_USER" ]    || missing="$missing DEPLOY_USER"
+          [ -n "$DEPLOY_SSH_KEY" ] || missing="$missing DEPLOY_SSH_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::These secrets are not set:$missing (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          for p in "API_PORT=$API_PORT" "AUTH_PORT=$AUTH_PORT"; do
+            v="${p#*=}"
+            if [ -n "$v" ] && ! [[ "$v" =~ ^[0-9]+$ && "$v" -ge 1 && "$v" -le 65535 ]]; then
+              echo "::error::The ${p%%=*} variable is \"$v\" — a port is a number from 1 to 65535."
+              exit 1
+            fi
+          done
+          echo "API port:     ${API_PORT:-not set — the server keeps its own, or the default __API_PORT__}"
+          echo "sign-in port: ${AUTH_PORT:-not set — the server keeps its own, or the default __AUTH_PORT__}"
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # One known vulnerability, at any severity, and nothing ships.
+      - name: No known vulnerabilities
+        run: |
+          npm audit --prefix api --audit-level=low
+          npm audit --prefix ui --audit-level=low
+
+      - name: Build the release
+        id: bundle
+        run: |
+          zip="$(./scripts/bundle.sh | tail -2 | head -1)"
+          echo "name=$(basename "$zip" .zip)" >> "$GITHUB_OUTPUT"
+
+      # Kept on the run, so a release can be downloaded even when the deploy broke.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: __NAME__-release
+          path: dist/*.zip
+          retention-days: 30
+
+      - name: SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::DEPLOY_KNOWN_HOSTS is not set — trusting the host key $DEPLOY_HOST presents. Set it to: ssh-keyscan -p $DEPLOY_PORT $DEPLOY_HOST"
+            ssh-keyscan -p "$DEPLOY_PORT" "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+
+      - name: Deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          DEPLOY_ROOT: ${{ vars.DEPLOY_ROOT || '/data/__NAME__' }}
+          API_PORT: ${{ vars.API_PORT }}
+          AUTH_PORT: ${{ vars.AUTH_PORT }}
+          NAME: ${{ steps.bundle.outputs.name }}
+        run: |
+          PORTS=""
+          [ -z "$API_PORT" ]  || PORTS="$PORTS --api-port $API_PORT"
+          [ -z "$AUTH_PORT" ] || PORTS="$PORTS --auth-port $AUTH_PORT"
+          SSH="ssh -i $HOME/.ssh/deploy_key -p $DEPLOY_PORT -o BatchMode=yes $DEPLOY_USER@$DEPLOY_HOST"
+          $SSH "sudo -n mkdir -p '$DEPLOY_ROOT/releases' && sudo -n chown \$(id -un) '$DEPLOY_ROOT' '$DEPLOY_ROOT/releases' && { command -v unzip >/dev/null || sudo -n apt-get install -y -qq unzip; }"
+          scp -i ~/.ssh/deploy_key -P "$DEPLOY_PORT" -o BatchMode=yes "dist/$NAME.zip" "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_ROOT/releases/"
+          $SSH "cd '$DEPLOY_ROOT/releases' && rm -rf '$NAME' && unzip -q '$NAME.zip' && rm '$NAME.zip' && bash '$NAME/activate.sh'$PORTS"
+
+      - name: Summary
+        if: always()
+        env:
+          NAME: ${{ steps.bundle.outputs.name }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          {
+            echo "### __NAME__ deploy"
+            echo "- release: \`$NAME\`"
+            echo "- server: \`$DEPLOY_HOST\`"
+            echo "- result: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"
