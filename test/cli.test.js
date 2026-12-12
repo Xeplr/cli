@@ -849,3 +849,14 @@ test('the xeplr X by default, and the rail in order: Home, records, Flows', func
   assert.match(order, /"sortOrder" = 90 WHERE name = 'Flows' AND "sortOrder" IS NULL/);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('the app\'s own styles follow whichever theme a person picks: no fixed colours on buttons, focus or links', function () {
+  var dir = tmpdir();
+  generate.generate(answers(), dir);
+  var css = fs.readFileSync(path.join(dir, 'ui/src/index.css'), 'utf8');
+  assert.match(css, /\.app-btn \{[^}]*background: var\(--xeplr-accent,[^}]*color: var\(--xeplr-accent-text,/);
+  assert.match(css, /outline: 2px solid var\(--xeplr-border-focus,/);
+  assert.match(css, /\.main a:not\(\.app-btn\) \{ color: var\(--xeplr-accent\); \}/);
+  assert.doesNotMatch(css.replace(/var\(--xeplr-[\w-]+, #[0-9a-f]+\)/gi, ''), /: *#6366f1/);
+  assert.match(fs.readFileSync(path.join(dir, 'ui/package.json'), 'utf8'), /"@xeplr\/ui-account": "\^1\.12\.0"/);
+});
