@@ -77,7 +77,7 @@ behind) — add a new field instead.
 
 ## 3. The side rail — click
 
-**Configure UI → Menu**: rename, reorder and hide the side rail's items. The
+**Configure UI → Menu**: rename, reorder and hide the side rail's items. Out of the box: Home first, then the records (Tasks and the forms you add), then Flows. The
 label is what people read; the key underneath never changes, so renaming
 breaks nothing.
 

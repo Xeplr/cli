@@ -85,15 +85,19 @@ function Shell() {
   // with no error anywhere. The text shown is the row's label (Configure UI →
   // Menu), in the order set there — never written here. `path` is how the rail
   // marks the page you are on (and /tasks/12 still counts as Tasks).
+  //
+  // GROUPS: items with the same `group` sit together, set apart by a gap in the
+  // rail and under a small heading in the open menu; items with none (Home)
+  // come first. The order inside comes from the menu rows (0007_menu_order).
   const drawerItems = useMemo(() => [
     { key: 'Home', icon: HomeIcon, path: '/home', clickHandler: () => navigate('/home') },
-    { key: 'Tasks', icon: TasksIcon, path: '/tasks', clickHandler: () => navigate('/tasks') },
+    { key: 'Tasks', group: 'Records', icon: TasksIcon, path: '/tasks', clickHandler: () => navigate('/tasks') },
     // Always in the rail — the page says when Xeplr Workflow is not connected.
-    { key: 'Flows', icon: FlowsIcon, path: '/flows', clickHandler: () => navigate('/flows') },
+    { key: 'Flows', group: 'Automation', icon: FlowsIcon, path: '/flows', clickHandler: () => navigate('/flows') },
 __MT_DRAWER_ITEM__
     // Every form added to the menu, with no code: "form:crop" opens /forms/crop.
     ...menus.filter((key) => key.startsWith(FORM_MENU_PREFIX)).map((key) => ({
-      key, icon: FormsIcon,
+      key, group: 'Records', icon: FormsIcon,
       path: '/forms/' + key.slice(FORM_MENU_PREFIX.length),
       clickHandler: () => navigate('/forms/' + key.slice(FORM_MENU_PREFIX.length))
     }))
@@ -101,13 +105,13 @@ __MT_DRAWER_ITEM__
 
   return (
     <div className="app">
-      {/* SAMPLE LOGOS — replace public/logo.svg and public/logo-wide.svg with
-          your own. `logo` is the small mark in the top bar and the collapsed
-          rail; `expandedLogo` is the wider wordmark the rail swaps to when you
-          widen it. */}
+      {/* THE XEPLR X until you replace public/logo.png and public/logo-wide.png
+          (and the tab's public/favicon.png) with your own. `logo` is the mark
+          in the phone's top bar and the open menu; `expandedLogo` is the wider
+          wordmark the open menu shows. The rail's top button is ☰. */}
       <NavPage
-        logo="/logo.svg"
-        expandedLogo="/logo-wide.svg"
+        logo="/logo.png"
+        expandedLogo="/logo-wide.png"
         notifications={notifications}
         settingsOverrides={settingsOverrides}
         drawerItems={drawerItems}

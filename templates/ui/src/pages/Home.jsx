@@ -30,7 +30,7 @@ export default function Home() {
 
   return (
     <div className="app-welcome">
-      <img src="/logo.svg" alt="" className="app-welcome-logo" />
+      <img src="/logo.png" alt="" className="app-welcome-logo" />
 
       <h1>Welcome to your app</h1>
       <p className="app-welcome-lead">
@@ -55,8 +55,9 @@ export default function Home() {
           <code>src/pages/Home.jsx</code> — this page.
         </li>
         <li>
-          <code>public/logo.svg</code> and <code>public/logo-wide.svg</code> — the
-          sample logo, in the top bar and the side rail.
+          <code>public/logo.png</code>, <code>public/logo-wide.png</code> and <code>public/favicon.png</code> — the
+          the xeplr X until you put your own there: the phone's top bar, the open
+          menu and the browser tab.
         </li>
         <li>
           <strong>Configure UI</strong>, in the settings menu — every form (make one,

@@ -515,7 +515,7 @@ test('every app has flows, run by @xeplr/workflow-api inside the API, in a datab
   assert.doesNotMatch(read('api/routes/flows.js'), /fetch\(|WORKFLOW_PORT/, 'no forwarding to another server');
 
   // In the rail and in Configure UI.
-  assert.match(read('ui/src/App.jsx'), /\{ key: 'Flows', icon: FlowsIcon, path: '\/flows'/);
+  assert.match(read('ui/src/App.jsx'), /\{ key: 'Flows', group: 'Automation', icon: FlowsIcon, path: '\/flows'/);
   assert.match(read('ui/src/pages/ConfigureUI.jsx'), /\{ id: 'flows', label: 'Flows', Page: Flows \}/);
   assert.match(read('api/migrations-auth/0005_flows_menu.sql'), /'Flows', '', true, true/);
 
@@ -578,7 +578,7 @@ test('forms: a Super Admin menu to list, make, design, publish and open them —
   assert.match(ui, /\{ key: 'Configure UI', path: '\/configure' \}/, 'in the settings menu');
   assert.doesNotMatch(ui, /key: 'Forms'/, 'not in the side rail');
   assert.match(ui, /path="\/configure\/forms\/:form\/design\/:part"/);
-  assert.match(ui, /\{ key: 'Tasks', icon: TasksIcon/, 'drawer items by key, no label in code');
+  assert.match(ui, /\{ key: 'Tasks', group: 'Records', icon: TasksIcon/, 'drawer items by key, no label in code');
   assert.match(ui, /key\.startsWith\(FORM_MENU_PREFIX\)/, 'forms added to the menu reach the rail');
   var access = require(path.join(dir, 'api', 'routes', 'access.js'));
   var sent = null;
@@ -827,4 +827,25 @@ test('Claude Code in the app: the guard runs before every write, and UI work has
   var claude = fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8');
   assert.match(claude, /UI work goes to the `ui-builder` agent/);
   assert.match(claude, /\*\*The guard\*\*/);
+});
+
+test('the xeplr X by default, and the rail in order: Home, records, Flows', function () {
+  var dir = tmpdir();
+  generate.generate(answers(), dir);
+  var read = function (f) { return fs.readFileSync(path.join(dir, f), 'utf8'); };
+  ['logo.png', 'logo-wide.png', 'favicon.png', 'apple-touch-icon.png'].forEach(function (f) {
+    var bytes = fs.readFileSync(path.join(dir, 'ui', 'public', f));
+    assert.equal(bytes.slice(0, 8).toString('hex'), '89504e470d0a1a0a', f + ' is copied as a PNG, byte for byte');
+    assert.deepEqual(bytes, fs.readFileSync(path.join(__dirname, '..', 'templates', 'ui', 'public', f)), f + ' unchanged');
+  });
+  assert.ok(!fs.existsSync(path.join(dir, 'ui', 'public', 'logo.svg')), 'no sample logo left');
+  assert.match(read('ui/index.html'), /<link rel="icon" type="image\/png" href="\/favicon.png" \/>/);
+  assert.match(read('ui/src/App.jsx'), /logo="\/logo.png"\s+expandedLogo="\/logo-wide.png"/);
+  assert.match(read('ui/src/App.jsx'), /\{ key: 'Tasks', group: 'Records'/);
+  assert.match(read('ui/src/App.jsx'), /key, group: 'Records', icon: FormsIcon/);
+  var order = read('api/migrations-auth/0007_menu_order.sql');
+  assert.match(order, /"sortOrder" = 10 WHERE name = 'Home'\s+AND "sortOrder" IS NULL/);
+  assert.match(order, /"sortOrder" = 20 WHERE name = 'Tasks' AND "sortOrder" IS NULL/);
+  assert.match(order, /"sortOrder" = 90 WHERE name = 'Flows' AND "sortOrder" IS NULL/);
+  fs.rmSync(dir, { recursive: true, force: true });
 });
