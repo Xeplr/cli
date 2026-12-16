@@ -7,7 +7,10 @@
      reads as text mysteriously cut off down the left edge rather than as a
      layout problem. 48px: compact, like VS Code's activity bar — it must
      match @xeplr/ui-account's collapsed rail. */
-  --app-rail-width: 48px;
+  /* NO RAIL: Home's tiles are the way to every place, and NavPage draws its
+     top bar, which sits in the page flow — so no room is kept. Put 48px
+     back if the app brings back drawerItems. */
+  --app-rail-width: 0px;
 }
 
 /* ON A PHONE (below 640px) the rail becomes a bar across the top — see
@@ -402,7 +405,8 @@ a.app-btn { display: inline-block; text-decoration: none; line-height: normal; }
    padding, fields one per row, tables that scroll inside their own box
    rather than widening the page, and buttons a thumb can hit. */
 @media (max-width: 640px) {
-  .app { padding-left: 0; padding-top: var(--xeplr-nav-bar-height, 52px); }
+  /* The top bar is in the page flow (no rail, no fixed phone bar): no room kept. */
+  .app { padding-left: 0; padding-top: 0; }
   .main { padding: 16px 12px; }
   .app-page h1 { font-size: 22px; }
   .app-welcome h1 { font-size: 24px; }

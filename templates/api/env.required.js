@@ -41,6 +41,12 @@ module.exports = [
   // keeps its tables apart from yours. The library names it.
   ...require('@xeplr/workflow-api').embedRequiredEnv,
 
+  // The email templates' store (EMAIL_DB_NAME): what the app's emails say,
+  // designed in Email templates (@xeplr/email). The library names it.
+  ...require('@xeplr/email').templatesRequiredEnv,
+  // The templates this app ships (migrations-email/). Set by setup, never typed.
+  'XEPLR_EMAIL_MIGRATIONS',
+
   // Flows' clock (DB_JOBS): a flow's schedules and timed work run as jobs of
   // @xeplr/jobs, in a database of their own. The library names it.
   ...require('@xeplr/jobs').requiredEnv,

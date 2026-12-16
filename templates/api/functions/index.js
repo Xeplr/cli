@@ -45,6 +45,9 @@
 // Add files beside this one and require them below as the app grows.
 var { register } = require('@xeplr/actions');
 
+// The Email templates list, and a dropdown of email templates on any form.
+require('../screens/email_template/email-template.functions');
+
 register({
   name: 'tidyTaskTitle',
   event: 'beforeSave',

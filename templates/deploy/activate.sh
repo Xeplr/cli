@@ -140,7 +140,7 @@ if [ ! -f "$ENV_SHARED" ]; then
   setenv "$ENV_SHARED" XEPLR_DATA_DIR "$SHARED/data"
   if [ "$INSTANCE" != "$APP" ]; then
     suffix="$(printf '%s' "${INSTANCE#"$APP"-}" | tr -c 'a-z0-9\n' '_')"
-    for key in DB_API AUTH_DB_NAME DB_WORKFLOW DB_JOBS; do
+    for key in DB_API AUTH_DB_NAME DB_WORKFLOW DB_JOBS EMAIL_DB_NAME; do
       base="$(envof "$ENV_SHARED" "$key")"
       [ -z "$base" ] || setenv "$ENV_SHARED" "$key" "${base}_$suffix"
     done
@@ -156,6 +156,28 @@ fi
 # As it was before this deploy: a rollback puts it back, so ports changed for
 # this release do not stay changed for the release put back.
 cp -p "$ENV_SHARED" "$SHARED/production.env.before-deploy"
+
+# WHAT THIS RELEASE SHIPS is not a person's choice: the permission files and
+# the email templates it carries are the release's own, so each deploy brings
+# them (a library added later would otherwise never reach a server set up
+# before it).
+for key in XEPLR_AUTH_MIGRATIONS XEPLR_EMAIL_MIGRATIONS; do
+  want="$(envof "$HERE/api/production.env.example" "$key")"
+  [ -n "$want" ] || continue
+  [ "$(envof "$ENV_SHARED" "$key")" = "$want" ] || { setenv "$ENV_SHARED" "$key" "$want"; echo "  $key -> this release's"; }
+done
+
+# The email templates' database (EMAIL_DB_NAME) came after the first deploys
+# of some apps. Missing, it is named beside DB_API the way a new install names
+# every database (x_api -> x_email, x_api_dev -> x_email_dev), so the app does
+# not stop in setup mode for it. A DB_API of another shape leaves it blank:
+# the setup page asks.
+if [ -z "$(envof "$ENV_SHARED" EMAIL_DB_NAME)" ]; then
+  api_db="$(envof "$ENV_SHARED" DB_API)"
+  case "$api_db" in
+    *_api*) setenv "$ENV_SHARED" EMAIL_DB_NAME "${api_db/_api/_email}"; echo "  EMAIL_DB_NAME -> ${api_db/_api/_email} (beside DB_API)" ;;
+  esac
+fi
 
 # Sign-in's profile pictures (@xeplr/auth reads UPLOAD_DIR, else ./uploads):
 # a relative folder would be inside one release, gone at the next switch.
@@ -224,7 +246,7 @@ for unit in /etc/systemd/system/*-api.service; do
   other_env="$(sed -n 's/^WorkingDirectory=//p' "$unit" | tail -1)/production.env"
   [ -f "$other_env" ] || continue
   other="$(basename "$unit" -api.service)"
-  for key in DB_API AUTH_DB_NAME DB_WORKFLOW DB_JOBS REDIS_PREFIX; do
+  for key in DB_API AUTH_DB_NAME DB_WORKFLOW DB_JOBS EMAIL_DB_NAME REDIS_PREFIX; do
     mine="$(envval "$key")"; theirs="$(envof "$other_env" "$key")"
     [ -n "$mine" ] && [ "$mine" = "$theirs" ] || continue
     case "$key" in DB_*|*_DB_NAME) [ "$(envval DB_HOST)" = "$(envof "$other_env" DB_HOST)" ] || continue ;; esac

@@ -17,7 +17,7 @@ import { deleteForm } from '@xeplr/ui-factory'
 // replaces it, long after it has been read.
 import { raiseConfirm, raiseSnackbar } from '@xeplr/ui-utils'
 import { factory } from '../api/factory.js'
-import { FORM_MENU_PREFIX } from '../menu.js'
+import { FORM_MENU_PREFIX } from '../menu.jsx'
 
 /**
  * listScreens rows → one entry per form.
