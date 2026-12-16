@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { listMenuItems, saveMenuItems, useAccess } from '@xeplr/ui-account'
 import { webOnlyMenus } from '@xeplr/ui-factory'
-import { APP_MENU_KEYS, FORM_MENU_PREFIX } from '../menu.js'
+import { APP_MENU_KEYS, FORM_MENU_PREFIX } from '../menu.jsx'
 import pages from '../../pages.json'
 
 // Items whose page is hand-written for the browser (ui/pages.json "webOnly"):

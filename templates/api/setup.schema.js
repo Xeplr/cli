@@ -28,7 +28,7 @@ var setup = require('@xeplr/setup');
 // The ONE database login, encrypted into each of these (`xeplr encrypt`
 // writes the same two).
 var CONNECTIONS = ['__PREFIX___CONNECTION', 'AUTH_DB_CONNECTION_INFO_ENCRYPTED'];
-var DATABASES = ['DB_API', 'AUTH_DB_NAME', 'DB_WORKFLOW', 'DB_JOBS'];
+var DATABASES = ['DB_API', 'AUTH_DB_NAME', 'DB_WORKFLOW', 'DB_JOBS', 'EMAIL_DB_NAME'];
 var SMTP = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM'];
 
 function notExample(v) { return /@example\.(com|org)$/.test(v) ? 'still the example address' : null; }
@@ -86,8 +86,10 @@ function about(encrypt, decrypt) {
     AUTH_TENANT_HEADER: { kind: 'derived', from: [], derive: function() { return 'none'; }, label: 'Company header for roles', locked: 'Part of how this app was generated.' },
     AUTH_REGISTER_ROLES: { kind: 'derived', from: [], derive: function() { return 'Viewer'; }, label: 'Role of a new sign-up' },
     XEPLR_AUTH_MIGRATIONS: { kind: 'derived', from: [],
-      derive: function() { return './node_modules/@xeplr/factory/migrations-auth,./node_modules/@xeplr/workflow-api/migrations-auth,./node_modules/@xeplr/connections/migrations-auth,./migrations-auth'; },
+      derive: function() { return './node_modules/@xeplr/factory/migrations-auth,./node_modules/@xeplr/workflow-api/migrations-auth,./node_modules/@xeplr/connections/migrations-auth,./node_modules/@xeplr/email/migrations-auth,./migrations-auth'; },
       label: 'Sign-in permission files', locked: 'The permission files this app ships, in order.' },
+    XEPLR_EMAIL_MIGRATIONS: { kind: 'derived', from: [], derive: function() { return './migrations-email'; },
+      label: 'Email templates this app ships', locked: 'The emails every company starts from (Email templates).' },
 
     XEPLR_DATA_DIR: { where: 'path', label: 'Data folder', help: 'Absolute path, e.g. /var/lib/__NAME__/data. Every company\'s files live in their own folder under it.' },
     LOG_DIR: { optional: true, label: 'Log folder', help: 'Empty means ./logs.' },

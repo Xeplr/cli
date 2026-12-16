@@ -23,7 +23,7 @@ when somebody presses the button.
 |---|---|---|
 | 1 | [Lists other forms choose from](#1-masters--click) — departments, statuses | **Click** |
 | 2 | [A form and its list](#2-a-form-and-its-list--click) — the records, in a real table | **Click** |
-| 3 | [The side rail](#3-the-side-rail--click) | **Click** |
+| 3 | [Home's tiles](#3-homes-tiles--click) | **Click** |
 | 4 | [Who may do what](#4-who-may-do-what--click) | **Click** |
 | 5 | [Forms one after another](#5-flows--click) | **Click** (plus a function to choose the next step) |
 | 6 | [What the app does](#6-what-the-app-does--code-then-click) — buttons, worked-out lists, rules, emails | **Code**, then **click** |
@@ -54,7 +54,7 @@ a dropdown on another table needs that table to exist.
 3. **Design → List**: which columns the list shows, its title, its look.
 4. **Publish.** This creates the table — one column per field — or changes it
    to match. Removing a field asks first, because its column and data go.
-5. **Add to menu.** It is now in the side rail, at `/forms/<key>`: the list,
+5. **Add to menu.** It is now a tile on Home, at `/forms/<key>`: the list,
    with New and Edit opening the form in a popup.
 
 What a form can hold, all by clicking:
@@ -75,9 +75,9 @@ Change a published form at any time the same way: design, then **Publish**.
 Never rename a field that is already a column (its data would be left
 behind) — add a new field instead.
 
-## 3. The side rail — click
+## 3. Home's tiles — click
 
-**Configure UI → Menu**: rename, reorder and hide the side rail's items. Out of the box: Home first, then the records (Tasks and the forms you add), then Flows. The
+There is no side rail: **Home** shows a tile for every place a person may open (the screen `home_board`, the places in `ui/src/menu.jsx`, in groups), and the logo in the top bar comes back to it. **Configure UI → Menu**: rename, reorder and hide those places. Out of the box: Home first, then the records (Tasks and the forms you add), then Flows. The
 label is what people read; the key underneath never changes, so renaming
 breaks nothing.
 
@@ -100,7 +100,7 @@ caller's roles inside its function (step 6, `system.access.roles`).
 documents, then a review. For each step: which form, what runs around its
 records (its **events**, step 6), and where it goes once saved: another form,
 the end, or **a function that decides** (`decide`, step 6). People start a
-flow from **Flows** in the side rail; a half-done one can be left and resumed.
+flow from **Flows** on Home; a half-done one can be left and resumed.
 
 Not here: approvals (another person's turn, with an assignee and a timeout).
 

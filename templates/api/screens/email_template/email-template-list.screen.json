@@ -1,0 +1,40 @@
+{
+  "kind": "xeplr-screen",
+  "version": 1,
+  "id": "email_template_list",
+  "name": "Email templates",
+  "units": "fraction",
+  "aspect": 1,
+  "width": 1200,
+  "nodes": [
+    {
+      "id": "list",
+      "type": "list",
+      "x": 0.04,
+      "y": 0.04,
+      "w": 0.92,
+      "h": 0.8,
+      "z": 1,
+      "props": {
+        "title": "Email templates",
+        "rowsFrom": "emailTemplateRows",
+        "actions": [],
+        "pageSize": 20,
+        "rowOpen": true,
+        "openLink": "link",
+        "columns": [
+          { "field": "name", "label": "Email", "sub": "description" },
+          { "field": "subject", "label": "Subject" },
+          { "field": "whose", "label": "Wording", "text": "whoseText", "toneFrom": "whoseTone", "sortable": false },
+          { "field": "changedAt", "label": "Changed", "text": "changedText" }
+        ],
+        "rowMenu": [
+          { "label": "Make a copy…", "action": "run", "id": "copyEmail", "run": "copyEmailTemplate",
+            "ask": { "title": "Make a new email from this one", "fields": [{ "name": "newName", "label": "Name of the new email", "type": "text", "required": true }] } },
+          { "label": "Remove", "action": "run", "id": "removeEmail", "run": "removeEmailTemplate", "when": [{ "field": "whose", "op": "eq", "value": "own" }] }
+        ],
+        "empty": "No email templates yet."
+      }
+    }
+  ]
+}

@@ -25,6 +25,8 @@ DB_API=__DB_API__
 AUTH_DB_NAME=__DB_AUTH__
 DB_WORKFLOW=__DB_WORKFLOW__
 DB_JOBS=__DB_JOBS__
+# Email templates (Email templates page, @xeplr/email): what the app's emails say.
+EMAIL_DB_NAME=__DB_EMAIL__
 
 # ── Sign-in service ──
 #
@@ -46,7 +48,9 @@ AUTH_URL=http://localhost:__AUTH_PORT__
 # Sign-in setup files: the screens' permissions (@xeplr/factory's), flows'
 # (@xeplr/workflow-api's), then this app's own — menu entries and anything else
 # it adds. Comma-separated, in order.
-XEPLR_AUTH_MIGRATIONS=./node_modules/@xeplr/factory/migrations-auth,./node_modules/@xeplr/workflow-api/migrations-auth,./node_modules/@xeplr/connections/migrations-auth,./migrations-auth
+XEPLR_AUTH_MIGRATIONS=./node_modules/@xeplr/factory/migrations-auth,./node_modules/@xeplr/workflow-api/migrations-auth,./node_modules/@xeplr/connections/migrations-auth,./node_modules/@xeplr/email/migrations-auth,./migrations-auth
+# The email templates this app ships, into EMAIL_DB_NAME.
+XEPLR_EMAIL_MIGRATIONS=./migrations-email
 
 # ── The first account you sign in with ──
 # Created for you when you set up the database. Change the password here and

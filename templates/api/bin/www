@@ -68,6 +68,13 @@ async function start() {
     ? '[api] ran ' + result.migrations.length + ' migrations'
     : '[api] migrations up to date');
 
+  // EMAIL TEMPLATES (@xeplr/email): what the app's emails say, designed in
+  // Email templates (a copy per company once it changes one). Its own
+  // database (EMAIL_DB_NAME), made and migrated here with this app's login;
+  // the templates this app ships (XEPLR_EMAIL_MIGRATIONS → migrations-email/)
+  // after the library's own.
+  await require('@xeplr/email').initTemplates({ connection: process.env.__PREFIX___CONNECTION, name: process.env.EMAIL_DB_NAME });
+
   // AWAITED before the app is built: a model handed to genericRoute at build
   // time has no connection at all until this has finished.
   var knex = await require('../db/setup');

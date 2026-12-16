@@ -58,7 +58,7 @@ test('a generated app: setup mode → setup page → running app → Connections
   var tag = 'xcb_' + crypto.randomBytes(3).toString('hex');
   var base = 30000 + Math.floor(Math.random() * 20000);
   var ports = { ui: base, auth: base + 1, api: base + 2 };
-  var dbs = { auth: tag + '_auth', api: tag + '_api', workflow: tag + '_workflow', jobs: tag + '_jobs' };
+  var dbs = { auth: tag + '_auth', api: tag + '_api', workflow: tag + '_workflow', jobs: tag + '_jobs', email: tag + '_email' };
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xeplr-cli-boot-'));
   generate.generate({
     name: tag, prefix: tag.toUpperCase(), ports: ports, databases: dbs,
@@ -93,7 +93,7 @@ test('a generated app: setup mode → setup page → running app → Connections
     var asked = unlocked.body.fields.map(function (f) { return f.name; });
     var answers = {
       DB_HOST: PG.host, DB_PORT: PG.port, DB_USER: PG.user, DB_PASSWORD: PG.password,
-      DB_API: dbs.api, AUTH_DB_NAME: dbs.auth, DB_WORKFLOW: dbs.workflow, DB_JOBS: dbs.jobs,
+      DB_API: dbs.api, AUTH_DB_NAME: dbs.auth, DB_WORKFLOW: dbs.workflow, DB_JOBS: dbs.jobs, EMAIL_DB_NAME: dbs.email,
       XEPLR_DATA_DIR: path.join(apiDir, 'data'), AUTH_SUPER_ADMIN_EMAIL: 'admin@' + tag + '.local',
       AUTH_SUPER_ADMIN_PASSWORD: 'Chosen-on-the-page-1',
       SERVER_NAME: tag + '.local', AUTH_PORT: String(ports.auth)
@@ -148,6 +148,24 @@ test('a generated app: setup mode → setup page → running app → Connections
     var one = await json(api + '/api/connections/' + added.body.id, auth);
     assert.deepEqual(one.body.secretsSet, ['key']);
     assert.ok(JSON.stringify(one.body).indexOf('PRIVATE KEY') === -1, 'the key never comes back');
+
+    // EMAIL TEMPLATES: the store made and migrated at boot, the example email
+    // there, through the routes the page uses (each with its own permission)
+    // and the list's own function; a copy made from it with its row button.
+    var mails = await json(api + '/api/email/email-templates', auth);
+    assert.equal(mails.status, 200, JSON.stringify(mails.body));
+    assert.deepEqual(mails.body.dataArray.map(function (t) { return t.name; }), ['Welcome']);
+    var listed = await json(api + '/api/factory/rows/email_template_list', auth);
+    assert.equal(listed.status, 200, JSON.stringify(listed.body));
+    var welcome = listed.body.dataArray[0].rows.find(function (r) { return r.name === 'Welcome'; });
+    assert.equal(welcome.link, '/email-templates/Welcome');
+    var copied = await post(api + '/api/factory/buttons/email_template_list/copyEmail', { id: welcome.id, values: { newName: 'Order shipped' } }, token);
+    assert.equal(copied.status, 200, JSON.stringify(copied.body));
+    var after = await json(api + '/api/email/email-templates', auth);
+    assert.deepEqual(after.body.dataArray.map(function (t) { return t.name; }).sort(), ['Order shipped', 'Welcome']);
+    // HOME: its tiles screen published at boot.
+    var home = await json(api + '/api/factory/screens/home_board', auth);
+    assert.equal(home.status, 200, JSON.stringify(home.body).slice(0, 300));
 
     var check = await post(api + '/api/app-settings/check', { values: { SMTP_FROM: 'nope@example.com' } }, token);
     assert.equal(check.status, 200);

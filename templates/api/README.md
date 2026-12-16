@@ -36,6 +36,8 @@ The API (`@xeplr/base-apis`) and the sign-in service (`@xeplr/auth`), with this 
 | `data/` | `XEPLR_DATA_DIR` in development: every file the app keeps, a folder per company — what people attach through a form's **file** field is in `<company>/screens/`. Never committed, and never served: a file comes back only through the API's own route, which checks the caller the way reading a record does |
 | `migrations/` | hand-written SQL for tables no form owns |
 | `migrations-auth/` | this app's rows in the sign-in database — menus (by key), permissions |
+| `migrations-email/` | the email templates this app ships, into `EMAIL_DB_NAME` (insert-if-absent: never puts back wording someone changed) |
+| `routes/emailTemplates.js` | `@xeplr/email`'s template routes at `/api/email`, each with its own permission; with companies, always one company's |
 | `models/` | models for hand-written tables |
 
 ## Settings to know
@@ -52,6 +54,8 @@ On a server none of these is typed by hand: the setup page asks what only a pers
 | `__PREFIX___CONNECTION`, `AUTH_DB_CONNECTION_INFO_ENCRYPTED` | the database, encrypted — `npm run db:encrypt` |
 | `DB_API`, `AUTH_DB_NAME` | the two database names — never guessed |
 | `DB_WORKFLOW`, `DB_JOBS` | flows' database, and the jobs that are their clock — named by `@xeplr/workflow-api` and `@xeplr/jobs`, created and migrated on first start, never guessed |
+| `EMAIL_DB_NAME` | **required**: the email templates' database (`@xeplr/email`), created and migrated on first start. A server deployed before it gets it named beside `DB_API` by `deploy/activate.sh` |
+| `XEPLR_EMAIL_MIGRATIONS` | `./migrations-email`, written by setup: the templates this app ships |
 | `AUTH_SUPER_ADMIN_EMAIL` / `_PASSWORD` | the first account — created once, when the sign-in database is first set up |
 | `AUTH_TENANT_HEADER` | `none`: one set of roles for everyone. A multi-tenant app names its company header (e.g. `x-company-id`), so a role made inside a company belongs to it |
 | `AUTH_ACTIVATION_URL`, `AUTH_INVITE_URL`, `AUTH_RESET_URL` | the UI pages the emailed links open; the token is appended. The reset address is never taken from the request |

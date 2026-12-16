@@ -59,6 +59,10 @@ __MT_APP_MIDDLEWARE__
       // back. Its catalog registers every route with the sign-in service; the
       // permissions are in @xeplr/connections/migrations-auth (admins manage,
       // Editors may see and test).
+      // EMAIL TEMPLATES (the Email templates page and its designer):
+      // @xeplr/email's routes, each with its own permission
+      // (routes/emailTemplates.js).
+      '/api/email': require('./routes/emailTemplates')(memberGate),
       '/api/connections': {
         router: [memberGate, require('@xeplr/connections').router({ requireApi: require('@xeplr/base-apis').requireApi })],
         catalog: require('@xeplr/connections').catalog
