@@ -810,6 +810,7 @@ test('every app gets a phone app (mobile/) with its name filled in — a multi-t
   assert.match(mtRead('mobile/src/app/_layout.jsx'), /scopeChosen\(TENANCY\.levels\)/);
   assert.match(mtRead('mobile/src/app/index.jsx'), /Switch company/);
   assert.match(mtRead('ui/src/pages/SelectScope.jsx'), /useScopeChoice\(\{ levels: tenancy\.levels \}\)/, 'the web picker is the same logic, drawn');
+  assert.match(mtRead('ui/src/pages/SelectScope.jsx'), /l\.items\.length === 1 && l\.value[\s\S]*if \(choice\.complete && only && !switching\.current\) go\(\)/, 'one company: the picker goes straight on, except when Switch brought them');
 });
 
 test('Claude Code in the app: the guard runs before every write, and UI work has its agent', function () {
