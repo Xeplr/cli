@@ -7,8 +7,10 @@
 // The picking is @xeplr/ui-account's (useScopeChoice) — the same as the phone
 // app's (NativeScopePicker): each level's list, the last choice already
 // chosen, a list of one chosen for you, adding a new one. This page only
-// draws it. Shown once per browser tab (ScopeGate below); "__MT_SWITCH_NAME__"
+// draws it. Someone with only one to choose never sees it: theirs is chosen
+// and the page goes on by itself. Shown once per browser tab (ScopeGate below); "__MT_SWITCH_NAME__"
 // in the side rail comes back here.
+import { useEffect, useRef } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useScopeChoice, scopeChosen, saveReturnTo, consumeReturnTo } from '@xeplr/ui-account'
 import { tenancy } from '../tenancy.js'
@@ -38,6 +40,15 @@ export default function SelectScope() {
     setConfirmed(true)
     navigate(consumeReturnTo() || '/home', { replace: true })
   }
+
+  // Only one of each, nothing to choose: on at once. Not when "Switch" brought
+  // them here (already chosen in this tab), so they can still add another.
+  const switching = useRef(confirmed())
+  const only = choice.levels.every((l) => l.items && l.items.length === 1 && l.value)
+  useEffect(() => {
+    if (choice.complete && only && !switching.current) go()
+  }, [choice.complete, only]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (choice.complete && only && !switching.current) return null
 
   return (
     <div className="app-select">
