@@ -61,7 +61,11 @@ async function main() {
       console.error('\n  ' + path.resolve(process.cwd(), argName) + ' already exists and is not empty.\n');
       return 1;
     }
-    var answers = await questions.collect(session, argName);
+    // PostgreSQL and Redis on this computer: found, or (with a yes) installed and started.
+    var services = argv.indexOf('--no-services') === -1
+      ? await require('../lib/services').prepare(session, { interactive: Boolean(process.stdin.isTTY) })
+      : {};
+    var answers = await questions.collect(session, argName, { login: services.login });
     console.log(plan.describe(answers));
 
     var go = await session.confirm('  Create it?', true);
