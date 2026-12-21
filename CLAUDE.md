@@ -6,9 +6,10 @@ factory forms, flows on workflow + jobs) from `templates/` (+ `templates-tenancy
 an existing app, so a template change reaches only apps generated after it.
 
 ## Where things are
-- `bin/xeplr.js` — `main()`: `new` (collect → `plan.describe` → confirm → `generate` → `setup.run` → `nextSteps.describe`), `encrypt`, help
+- `bin/xeplr.js` — `main()`: `new` (`services.prepare` → collect → `plan.describe` → confirm → `generate` → `setup.run` → `nextSteps.describe`), `encrypt`, help
 - `lib/questions.js` — `collect()`, `envPrefix()`, `databaseNames()` (api/auth/workflow/jobs/email DB names), `tenancyLevels()`, `secret()`, `NAME_RE`/`DB_NAME_RE`
 - `lib/generate/index.js` — `substitutions()` (every `__TOKEN__`), `flowsSubstitutions()` (`__WF_README__`, `__WF_CLAUDE__` text), `tenancySubstitutions()` (`__MT_*__`, empty when off), `fill()` (unknown token throws; a line that is only an empty token is dropped), `generate()` (overlay tenancy files, `RENAME`, chmod `www` + pre-commit + `deploy/*.sh`, makes absolute `api/data` = `__DATA_DIR__`), `isOccupied()`
+- `lib/services.js` — `prepare(session, { interactive })`: PostgreSQL (5432) and Redis (6379) on localhost; missing → `planFor()` (Homebrew / apt run after a yes; dnf / Windows / none printed only; piped = never installs) → `waitFor` → `loginFor()` (brew: OS user, no password; apt: generated password via `psql` stdin) → `collect(..., { login })` skips the DB questions; `--no-services` skips it
 - `lib/setup.js` — `steps()`/`run()`: npm install api + ui, then `npm run setup` only with a connection; `lib/plan.js`, `lib/nextSteps.js` — the printed plan and next steps; `lib/prompt.js` — `createSession()` (piped answers work)
 - `lib/commands/encrypt.js` — `run()`, `parseFlags()`, `findEnvFile()`, `writeConnection()` (every connection setting)
 

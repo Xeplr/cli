@@ -140,19 +140,23 @@ These are architecture decisions, not defaults to tune — each one exists becau
 ## Before you start
 
 - **Node.js** 18 or later
-- **PostgreSQL**, running, with a user allowed to create databases
-- **Redis**, running — sign-in sessions are kept there
+- **PostgreSQL** and **Redis**, running. Redis keeps sign-in sessions.
 
-```bash
-# macOS
-brew services start redis
+`xeplr new` looks for both on this computer first (ports 5432 and 6379). If
+one is missing, it shows the commands and, if you say yes, installs and starts
+it:
 
-# Linux
-sudo systemctl start redis
+| Computer | What it runs |
+|---|---|
+| macOS with Homebrew | `brew install postgresql@16` / `redis`, then `brew services start` for each. The app signs in as your own user, with no password. |
+| Linux with apt (Debian, Ubuntu) | `sudo apt-get install -y postgresql` / `redis-server`, then `sudo systemctl enable --now` for each. sudo asks for your password. The `postgres` user is given a generated password (sent to `psql` on stdin, never on a command line), and the app uses it. |
+| Linux with dnf, Windows, or no package manager | The commands are **printed, not run**. On dnf, Postgres's login rules need editing by hand. On Windows, Redis has no build, so it runs in Docker or WSL. |
 
-# Windows — Redis has no native build, so Docker or WSL
-docker run -d -p 6379:6379 redis
-```
+When it installs Postgres, the database questions are skipped, because the
+login is already known. When answers are piped (no terminal), it only says
+what is missing and installs nothing. `--no-services` skips the check. A
+database on another server is yours to give in the questions; only this
+computer is checked.
 
 Without Redis, login appears to work and then every request is refused as
 "Invalid or expired token". The sign-in service checks for it at startup and
