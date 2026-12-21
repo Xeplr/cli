@@ -19,7 +19,7 @@ function answers(extra) {
     name: 'demo',
     prefix: 'DEMO',
     ports: { ui: 19200, auth: 19201, api: 19202 },
-    databases: { auth: 'demo_auth', api: 'demo_api', workflow: 'demo_workflow', jobs: 'demo_jobs' },
+    databases: { auth: 'demo_auth', api: 'demo_api', workflow: 'demo_workflow', jobs: 'demo_jobs', email: 'demo_email' },
     admin: { email: 'admin@demo.local', password: 'ChangeMe123' },
     secrets: { encryptionKey: 'k'.repeat(64), jwtSecret: 'j'.repeat(64) },
     connection: ''
@@ -236,7 +236,7 @@ test('every name the CLI allows gives database names @xeplr/db will create', fun
   // NAME_RE allows dashes and refuses underscores; ensureDatabase refuses
   // dashes. So "x-doit" once gave x-doit_auth and set-up died with
   // "Unsafe database name".
-  assert.deepStrictEqual(questions.databaseNames('x-doit'), { auth: 'x_doit_auth', api: 'x_doit_api', workflow: 'x_doit_workflow', jobs: 'x_doit_jobs' });
+  assert.deepStrictEqual(questions.databaseNames('x-doit'), { auth: 'x_doit_auth', api: 'x_doit_api', workflow: 'x_doit_workflow', jobs: 'x_doit_jobs', email: 'x_doit_email' });
   ['yyan', 'my-app', 'a1', 'smart-asset-management'].forEach(function (name) {
     var db = questions.databaseNames(name);
     assert.match(db.auth, questions.DB_NAME_RE, name + ' → ' + db.auth);
@@ -274,7 +274,7 @@ test('the wizard plans the workflow database and the plan shows it', async funct
   var a = await questions.collect(session, 'my-app');
   session.close();
 
-  assert.deepStrictEqual(a.databases, { auth: 'my_app_auth', api: 'my_app_api', workflow: 'my_app_workflow', jobs: 'my_app_jobs' });
+  assert.deepStrictEqual(a.databases, { auth: 'my_app_auth', api: 'my_app_api', workflow: 'my_app_workflow', jobs: 'my_app_jobs', email: 'my_app_email' });
   assert.deepStrictEqual(a.ports, { ui: 19300, auth: 19301, api: 19302 });
   assert.strictEqual(a.admin.email, 'admin@my-app.local');
   assert.ok(a.connection, 'the connection is encrypted into one setting');
@@ -367,7 +367,7 @@ test('the task sample is factory screens, published on startup and guarded', fun
   var www = fs.readFileSync(path.join(dir, 'api', 'bin', 'www'), 'utf8');
   assert.match(www, /factory\.publishScreens\(screens\.documents\)/);
   assert.match(fs.readFileSync(path.join(dir, 'api', 'app.js'), 'utf8'), /factory\.router\(\{\s*access: true/);
-  assert.match(fs.readFileSync(path.join(dir, 'api', 'development.env'), 'utf8'), /XEPLR_AUTH_MIGRATIONS=\.\/node_modules\/@xeplr\/factory\/migrations-auth,\.\/node_modules\/@xeplr\/workflow-api\/migrations-auth,\.\/node_modules\/@xeplr\/connections\/migrations-auth,\.\/migrations-auth/);
+  assert.match(fs.readFileSync(path.join(dir, 'api', 'development.env'), 'utf8'), /XEPLR_AUTH_MIGRATIONS=\.\/node_modules\/@xeplr\/factory\/migrations-auth,\.\/node_modules\/@xeplr\/workflow-api\/migrations-auth,\.\/node_modules\/@xeplr\/connections\/migrations-auth,\.\/node_modules\/@xeplr\/email\/migrations-auth,\.\/migrations-auth/);
   var uiPkg = JSON.parse(fs.readFileSync(path.join(dir, 'ui', 'package.json'), 'utf8'));
   ['@xeplr/ui-factory', '@xeplr/ui-canvas', '@xeplr/ui-table', '@tanstack/react-table'].forEach(function (dep) {
     assert.ok(uiPkg.dependencies[dep], 'ui depends on ' + dep);
@@ -442,7 +442,7 @@ test('every app has flows, run by @xeplr/workflow-api inside the API, in a datab
   assert.match(read('api/development.env'), /\nDB_JOBS=demo_jobs\n/);
   assert.match(read('README.md'), /DB_JOBS/);
   assert.match(read('CLAUDE.md'), /never add a timer of your own/);
-  assert.match(read('api/development.env'), /XEPLR_AUTH_MIGRATIONS=\.\/node_modules\/@xeplr\/factory\/migrations-auth,\.\/node_modules\/@xeplr\/workflow-api\/migrations-auth,\.\/node_modules\/@xeplr\/connections\/migrations-auth,\.\/migrations-auth/);
+  assert.match(read('api/development.env'), /XEPLR_AUTH_MIGRATIONS=\.\/node_modules\/@xeplr\/factory\/migrations-auth,\.\/node_modules\/@xeplr\/workflow-api\/migrations-auth,\.\/node_modules\/@xeplr\/connections\/migrations-auth,\.\/node_modules\/@xeplr\/email\/migrations-auth,\.\/migrations-auth/);
 
   // ONE WAY TO RUN IT: inside the API. No own-port mode, no second process.
   var www = read('api/bin/www');
@@ -514,8 +514,8 @@ test('every app has flows, run by @xeplr/workflow-api inside the API, in a datab
   assert.doesNotMatch(read('README.md'), /start-workflow|WORKFLOW_PORT|location \/api\/workflow\//);
   assert.doesNotMatch(read('api/routes/flows.js'), /fetch\(|WORKFLOW_PORT/, 'no forwarding to another server');
 
-  // In the rail and in Configure UI.
-  assert.match(read('ui/src/App.jsx'), /\{ key: 'Flows', icon: FlowsIcon, path: '\/flows'/);
+  // A tile on Home and in Configure UI.
+  assert.match(read('ui/src/menu.jsx'), /\{ key: 'Flows', group: 'Automation', icon: ICONS\.flows, path: '\/flows'/);
   assert.match(read('ui/src/pages/ConfigureUI.jsx'), /\{ id: 'flows', label: 'Flows', Page: Flows \}/);
   assert.match(read('api/migrations-auth/0005_flows_menu.sql'), /'Flows', '', true, true/);
 
@@ -550,7 +550,7 @@ test('with tenancy: levels registered on both sides, tables, picker first, membe
   assert.match(read('api/app.js'), /var memberGate = tenants\.memberGate;/);
   assert.match(read('api/migrations/0001_tenants.sql'), /CREATE TABLE IF NOT EXISTS "companies"[\s\S]*CREATE TABLE IF NOT EXISTS "workspaces"/);
   assert.match(read('ui/src/App.jsx'), /<ProtectedRoute><ScopeGate><Shell \/><\/ScopeGate><\/ProtectedRoute>/);
-  assert.match(read('ui/src/App.jsx'), /key: 'Switch company'/);
+  assert.match(read('ui/src/menu.jsx'), /\{ key: 'Switch company', group: 'Settings', icon: ICONS\.switch, path: '\/select'/, 'the picker is a Home tile');
   assert.match(read('api/migrations-auth/0004_switch_menu.sql'), /'Switch company'/);
   // Nothing left unfilled, and the JS parses.
   result.written.forEach(function (rel) {
@@ -575,11 +575,14 @@ test('forms: a Super Admin menu to list, make, design, publish and open them —
   assert.match(menu, /'Configure UI', '', false/, 'not public');
   assert.match(menu, /r\.name = 'Super Admin'/);
   var ui = read('ui/src/App.jsx');
-  assert.match(ui, /\{ key: 'Configure UI', path: '\/configure' \}/, 'in the settings menu');
-  assert.doesNotMatch(ui, /key: 'Forms'/, 'not in the side rail');
+  var places = read('ui/src/menu.jsx');
+  assert.match(places, /\{ key: 'Configure UI', group: 'Settings', icon: ICONS\.sliders, path: '\/configure'/, 'a Home tile');
+  assert.match(places, /SETTINGS_KEYS = \['Admin', 'Configure UI', 'Connections', 'App settings'\]/, 'and in the settings menu');
+  assert.match(ui, /settingsOverrides = appMenu\(\)\.filter\(\(p\) => SETTINGS_KEYS\.includes\(p\.key\)\)/);
+  assert.doesNotMatch(places, /key: 'Forms'/, 'not a place of its own');
   assert.match(ui, /path="\/configure\/forms\/:form\/design\/:part"/);
-  assert.match(ui, /\{ key: 'Tasks', icon: TasksIcon/, 'drawer items by key, no label in code');
-  assert.match(ui, /key\.startsWith\(FORM_MENU_PREFIX\)/, 'forms added to the menu reach the rail');
+  assert.match(places, /\{ key: 'Tasks', group: 'Records', icon: ICONS\.tasks/, 'places by key, no label in code');
+  assert.match(places, /k\.startsWith\(FORM_MENU_PREFIX\)/, 'forms added to the menu are Home tiles');
   var access = require(path.join(dir, 'api', 'routes', 'access.js'));
   var sent = null;
   var res = { status: function (c) { sent = c; return { send: function () {} }; } };
@@ -653,7 +656,7 @@ test('a new UI is described for Claude: CLAUDE.md with the recipe and the prompt
   generate.generate(answers(), dir);
   var md = fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8');
   assert.match(md, /^# demo/);
-  ['## Create a new UI', '.entity.json', '--no-pages', 'api/screens/index.js', 'Edit<Form>.jsx', 'drawerItems', 'migrate:auth', '.model.js', '.functions.js', 'api/functions/index.js', '### The prompt', 'factory.table('].forEach(function (s) {
+  ['## Create a new UI', '.entity.json', '--no-pages', 'api/screens/index.js', 'Edit<Form>.jsx', 'appMenu()', 'migrate:auth', '.model.js', '.functions.js', 'api/functions/index.js', '### The prompt', 'factory.table('].forEach(function (s) {
     assert.ok(md.indexOf(s) !== -1, 'CLAUDE.md mentions ' + s);
   });
   var help = fs.readFileSync(path.join(dir, 'ui/src/pages/TasksHelp.jsx'), 'utf8');
@@ -665,18 +668,23 @@ test('a new UI is described for Claude: CLAUDE.md with the recipe and the prompt
   assert.match(fs.readFileSync(path.join(dir, 'api/screens/task/task.model.js'), 'utf8'), /class TaskModel extends FactoryModel/);
 });
 
-test('menu keys live in one place: App.jsx and Configure UI → Menu share ui/src/menu.js', function () {
+test('every place lives in one menu (ui/src/menu.jsx): Home\'s tiles, the settings menu and Configure UI → Menu', function () {
   var plain = path.join(tmpdir(), 'demo');
   generate.generate(answers(), plain);
-  var menu = fs.readFileSync(path.join(plain, 'ui/src/menu.js'), 'utf8');
+  var menu = fs.readFileSync(path.join(plain, 'ui/src/menu.jsx'), 'utf8');
   assert.match(menu, /export const FORM_MENU_PREFIX = 'form:'/);
-  assert.match(menu, /'Home',\n  'Tasks',\n  'Flows',\n  'Admin',\n  'Configure UI'/);
-  assert.match(fs.readFileSync(path.join(plain, 'ui/src/App.jsx'), 'utf8'), /import \{ FORM_MENU_PREFIX \} from '\.\/menu\.js'/);
+  assert.match(menu, /export const APP_MENU_KEYS = appMenu\(\)\.map\(\(p\) => p\.key\)/);
+  assert.match(menu, /GROUPS = \['Records', 'Automation', 'Settings'\]/);
+  assert.deepEqual((menu.match(/\{ key: '[^']+'/g) || []).map(function (k) { return k.slice(8, -1); }),
+    ['Home', 'Tasks', 'Email templates', 'Flows', 'Connections', 'Admin', 'Configure UI', 'App settings'], 'no company picker without companies');
+  assert.ok(!fs.existsSync(path.join(plain, 'ui/src/menu.js')), 'the old key list is gone');
+  assert.match(fs.readFileSync(path.join(plain, 'ui/src/pages/Home.jsx'), 'utf8'), /byGroup\(labelMenuItems\(appMenu\(\)\.concat\(formPlaces\(keys\)\), access\)\)/);
   assert.match(fs.readFileSync(path.join(plain, 'ui/src/pages/MenuSettings.jsx'), 'utf8'), /APP_MENU_KEYS\.includes\(name\)/);
+  assert.doesNotMatch(fs.readFileSync(path.join(plain, 'ui/src/App.jsx'), 'utf8'), /drawerItems=/, 'no side rail');
 
   var mt = path.join(tmpdir(), 'demo');
   generate.generate(answers({ tenancy: questions.tenancyLevels('company') }), mt);
-  assert.match(fs.readFileSync(path.join(mt, 'ui/src/menu.js'), 'utf8'), /'Tasks',\n  'Flows',\n  'Switch company',\n  'Admin'/);
+  assert.match(fs.readFileSync(path.join(mt, 'ui/src/menu.jsx'), 'utf8'), /\{ key: 'Switch company', group: 'Settings'/);
 });
 
 test('a generated project reads like one: README at the root, in api and in ui', function () {
@@ -802,6 +810,7 @@ test('every app gets a phone app (mobile/) with its name filled in — a multi-t
   assert.match(mtRead('mobile/src/app/_layout.jsx'), /scopeChosen\(TENANCY\.levels\)/);
   assert.match(mtRead('mobile/src/app/index.jsx'), /Switch company/);
   assert.match(mtRead('ui/src/pages/SelectScope.jsx'), /useScopeChoice\(\{ levels: tenancy\.levels \}\)/, 'the web picker is the same logic, drawn');
+  assert.match(mtRead('ui/src/pages/SelectScope.jsx'), /l\.items\.length === 1 && l\.value[\s\S]*if \(choice\.complete && only && !switching\.current\) go\(\)/, 'one company: the picker goes straight on, except when Switch brought them');
 });
 
 test('Claude Code in the app: the guard runs before every write, and UI work has its agent', function () {
@@ -827,4 +836,82 @@ test('Claude Code in the app: the guard runs before every write, and UI work has
   var claude = fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8');
   assert.match(claude, /UI work goes to the `ui-builder` agent/);
   assert.match(claude, /\*\*The guard\*\*/);
+});
+
+test('the xeplr X by default, its logo going Home, and Home\'s places in order', function () {
+  var dir = tmpdir();
+  generate.generate(answers(), dir);
+  var read = function (f) { return fs.readFileSync(path.join(dir, f), 'utf8'); };
+  ['logo.png', 'logo-wide.png', 'favicon.png', 'apple-touch-icon.png'].forEach(function (f) {
+    var bytes = fs.readFileSync(path.join(dir, 'ui', 'public', f));
+    assert.equal(bytes.slice(0, 8).toString('hex'), '89504e470d0a1a0a', f + ' is copied as a PNG, byte for byte');
+    assert.deepEqual(bytes, fs.readFileSync(path.join(__dirname, '..', 'templates', 'ui', 'public', f)), f + ' unchanged');
+  });
+  assert.ok(!fs.existsSync(path.join(dir, 'ui', 'public', 'logo.svg')), 'no sample logo left');
+  assert.match(read('ui/index.html'), /<link rel="icon" type="image\/png" href="\/favicon.png" \/>/);
+  assert.match(read('ui/src/App.jsx'), /logo="\/logo-wide.png"/, 'the lockup in the top bar');
+  assert.match(read('ui/src/App.jsx'), /homePath="\/home"\s+onHome=\{\(\) => navigate\('\/home'\)\}/, 'the logo goes Home');
+  assert.match(read('ui/src/menu.jsx'), /\{ key: 'Tasks', group: 'Records'/);
+  assert.match(read('ui/src/menu.jsx'), /key, group: 'Records', icon: ICONS\.form/);
+  var order = read('api/migrations-auth/0007_menu_order.sql');
+  assert.match(order, /"sortOrder" = 10 WHERE name = 'Home'\s+AND "sortOrder" IS NULL/);
+  assert.match(order, /"sortOrder" = 20 WHERE name = 'Tasks' AND "sortOrder" IS NULL/);
+  assert.match(order, /"sortOrder" = 90 WHERE name = 'Flows' AND "sortOrder" IS NULL/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('the app\'s own styles follow whichever theme a person picks: no fixed colours on buttons, focus or links', function () {
+  var dir = tmpdir();
+  generate.generate(answers(), dir);
+  var css = fs.readFileSync(path.join(dir, 'ui/src/index.css'), 'utf8');
+  assert.match(css, /\.app-btn \{[^}]*background: var\(--xeplr-accent,[^}]*color: var\(--xeplr-accent-text,/);
+  assert.match(css, /outline: 2px solid var\(--xeplr-border-focus,/);
+  assert.match(css, /\.main a:not\(\.app-btn\) \{ color: var\(--xeplr-accent\); \}/);
+  assert.doesNotMatch(css.replace(/var\(--xeplr-[\w-]+, #[0-9a-f]+\)/gi, ''), /: *#6366f1/);
+  assert.match(fs.readFileSync(path.join(dir, 'ui/package.json'), 'utf8'), /"@xeplr\/ui-account": "\^1\.15\.0"/);
+});
+
+test('Email templates: the store (its own database), its routes and permissions, the page and its designer, an example email', function () {
+  var dir = tmpdir();
+  generate.generate(answers(), dir);
+  var read = function (f) { return fs.readFileSync(path.join(dir, f), 'utf8'); };
+  assert.match(read('api/development.env'), /^EMAIL_DB_NAME=demo_email$/m);
+  assert.match(read('api/development.env'), /^XEPLR_EMAIL_MIGRATIONS=\.\/migrations-email$/m);
+  assert.match(read('api/production.env.example'), /^EMAIL_DB_NAME=demo_email$/m);
+  assert.match(read('api/env.required.js'), /require\('@xeplr\/email'\)\.templatesRequiredEnv/);
+  assert.match(read('api/setup.schema.js'), /'DB_JOBS', 'EMAIL_DB_NAME'\]/, 'asked with the other databases');
+  assert.match(read('api/setup.schema.js'), /in order\.' \},\n    XEPLR_EMAIL_MIGRATIONS: \{ kind: 'derived'/, 'a setting of its own, filled by setup');
+  assert.match(read('api/bin/www'), /initTemplates\(\{ connection: process\.env\.DEMO_CONNECTION, name: process\.env\.EMAIL_DB_NAME \}\)/);
+  assert.match(read('api/app.js'), /'\/api\/email': require\('\.\/routes\/emailTemplates'\)\(memberGate\)/);
+  assert.match(read('api/routes/emailTemplates.js'), /requireApi: requireApi/);
+  assert.match(read('api/routes/emailTemplates.js'), /catalog: email\.templatesCatalog/);
+  assert.match(read('api/migrations-email/app_email_0001_welcome.sql'), /'Welcome'/);
+  assert.match(read('api/screens/index.js'), /email-template-list\.screen\.json/);
+  assert.match(read('api/functions/index.js'), /email-template\.functions/);
+  ['emailTemplateRows', 'emailTemplateOptions', 'copyEmailTemplate', 'removeEmailTemplate'].forEach(function (f) {
+    assert.match(read('api/screens/email_template/email-template.functions.js'), new RegExp("name: '" + f + "'"));
+  });
+  assert.match(read('api/package.json'), /"@xeplr\/email": "\^1\.3\.0"/);
+  assert.match(read('ui/src/App.jsx'), /path="\/email-templates\/:name" element=\{<EmailTemplate \/>\}/);
+  var pages = JSON.parse(read('ui/pages.json'));
+  assert.ok(pages.documents.some(function (p) { return p.path === '/email-templates' && p.screen === 'email_template_list'; }));
+  assert.ok(pages.webOnly.some(function (p) { return p.path === '/email-templates/:name'; }), 'the designer is web only');
+  assert.match(read('deploy/activate.sh'), /EMAIL_DB_NAME/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('Home is tiles in groups, no side rail', function () {
+  var dir = tmpdir();
+  generate.generate(answers(), dir);
+  var read = function (f) { return fs.readFileSync(path.join(dir, f), 'utf8'); };
+  var home = JSON.parse(read('api/screens/home/home-board.screen.json'));
+  assert.ok(home.nodes.some(function (n) { return n.type === 'tiles' && n.props.exclude.indexOf('Home') !== -1; }));
+  assert.match(read('api/screens/index.js'), /home-board\.screen\.json/);
+  assert.match(read('ui/src/pages/Home.jsx'), /loadScreen\('home_board'\)/);
+  var pages = JSON.parse(read('ui/pages.json'));
+  assert.ok(pages.documents.some(function (p) { return p.path === '/home' && p.screen === 'home_board'; }));
+  assert.ok(!pages.webOnly.some(function (p) { return p.path === '/home'; }));
+  assert.match(read('ui/src/index.css'), /--app-rail-width: 0px;/);
+  assert.match(read('ui/package.json'), /"@xeplr\/ui-factory": "\^1\.41\.0"/);
+  fs.rmSync(dir, { recursive: true, force: true });
 });

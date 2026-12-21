@@ -26,8 +26,13 @@ module.exports = {
   // Publish order is worked out for you: a table before the dropdowns that
   // point at it, lists last.
   documents: [
+    // HOME: the way to every place, as tiles (ui/src/pages/Home.jsx hands in the menu).
+    require('./home/home-board.screen.json'),
     require('./task/task-edit.screen.json'),
-    require('./task/task-list.screen.json')
+    require('./task/task-list.screen.json'),
+    // The emails this app sends (no table: rows from emailTemplateRows); a row
+    // opens the email designer (ui/src/pages/EmailTemplate.jsx).
+    require('./email_template/email-template-list.screen.json')
   ],
 
   // How each table's values are shaped — see task/task.model.js.

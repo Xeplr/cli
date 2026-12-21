@@ -32,13 +32,20 @@ Already working, with nothing to wire up:
   and a file upload. Neither the list nor the form is written by hand: both are
   screens ([`@xeplr/ui-factory`](https://www.npmjs.com/package/@xeplr/ui-factory)),
   published when the API first starts.
-- **Configure UI** for Super Admin, in the settings menu (top right) — not in
-  the side rail, which is for the pages people use:
+- **Home: a tile for every place**, in groups (Records, Automation, Settings),
+  each with a line on what it is for. There is no side rail: the logo in the
+  top bar goes back to Home. Places live in `ui/src/menu.jsx`.
+- **Email templates**: what the app's emails say, designed in the email
+  designer — an example "Welcome" to start from, **Make a copy…** for another;
+  with companies, each company's save is its own copy. A store of its own
+  (`EMAIL_DB_NAME`, `@xeplr/email`), made on first start.
+- **Configure UI** for Super Admin, in the settings menu (top right), and a
+  tile on Home:
   - **Forms**: every UI in the app. New form (a **label** people see and a
     **key** that names its table), design its form and its list, publish (which
-    creates or changes its table), open it, **add it to the side rail** — no
+    creates or changes its table), open it, **add it to the menu** (a tile on Home) — no
     code, no Claude needed.
-  - **Menu**: rename, reorder and hide the side rail's items.
+  - **Menu**: rename, reorder and hide Home's places.
 
   Nobody else sees it, and the API refuses everyone else.
 - **Settings that never fail a deploy** ([`@xeplr/setup`](https://www.npmjs.com/package/@xeplr/setup)) —
@@ -60,10 +67,10 @@ Already working, with nothing to wire up:
   push to `develop` deploys a dev copy, `main` deploys production from a
   button. It needs three GitHub secrets — `DEPLOY_HOST`, `DEPLOY_USER` (with
   passwordless sudo), `DEPLOY_SSH_KEY` — and no settings: the first deploy is
-  the setup page. The ports come from the repository variables `API_PORT` /
-  `AUTH_PORT` (`API_DEV_PORT` / `AUTH_DEV_PORT` for the dev copy), written into
-  the server's env file; unset, the file keeps its own, else the generated
-  port. Everything is in the app's `deploy/README.md`.
+  the setup page. Each copy is a GitHub environment (`production`, `dev`)
+  with the same names and its own values — server, folder, ports
+  (`API_PORT` / `AUTH_PORT`, written into the server's env file; unset, the file keeps its own, else the generated
+  port). Everything is in the app's `deploy/README.md`.
 - **CI** — `.github/workflows/ci.yml`: on every push, no known vulnerability,
   the pages check, the UI build, the API's tests.
 - **App settings** for Super Admin, in the settings menu — the install's
@@ -120,7 +127,7 @@ These are architecture decisions, not defaults to tune — each one exists becau
 | **Designing, new forms and publishing are Super Admin only.** | `api/routes/access.js`, `@xeplr/auth` menu routes | Publishing changes database tables. Every other screen route checks the permission catalog. |
 | **The browser is not a security boundary.** Front-end hooks (`ui/src/pages/Edit<Form>.jsx`) shape what people see and send; anything that must hold goes in server hooks (`api/screens/<form>/<form>.hooks.js`); data shape in the model (`<form>.model.js`). | `@xeplr/ui-factory`, `@xeplr/factory` | |
 | **Anything every app would write identically lives in a package, not in the generated app.** A generated app is a starting point that then lives its own life — glue copied into it can never be fixed centrally, so an app made last month keeps that copy forever. When the flow designer needed this app's forms, its functions and its flows, the wiring went into `@xeplr/ui-factory` (`FlowDesignerPage`) and the generated page passes its two API clients. | `@xeplr/ui-factory` | A fix or a new control type has to reach apps that already exist, and it cannot reach code that was copied into them. `test/cli.test.js` fails if the glue reappears in the generated app. |
-| **Every page works on a phone.** Below 640px the side rail is a bar across the top, forms from the designer go one field per row, and tables scroll sideways inside their own box with their row buttons pinned on screen. | `@xeplr/ui-account`, `@xeplr/ui-factory`, `@xeplr/ui-table`, `ui/src/index.css` | One design serves both. A phone-only copy of a screen drifts from the real one, and a scaled-down desktop form is text too small to read in boxes too small to tap. |
+| **Every page works on a phone.** The top bar is the same on a phone, Home's tiles go two to a row, forms from the designer go one field per row, and tables scroll sideways inside their own box with their row buttons pinned on screen. | `@xeplr/ui-account`, `@xeplr/ui-factory`, `@xeplr/ui-table`, `ui/src/index.css` | One design serves both. A phone-only copy of a screen drifts from the real one, and a scaled-down desktop form is text too small to read in boxes too small to tap. |
 | **A screen is a document; a button is a registered function and its parameters; a page written by hand is web only.** Every route is listed in `ui/pages.json` — `documents`, or `webOnly` with the reason. | `@xeplr/ui-factory` (`xeplr-factory pages`), `.githooks/pre-commit`, Configure UI → Menu | What is a document can be drawn by anything that reads it — a phone app too. A hand-written page is allowed, but never a secret: every commit warns about it, refuses a route nobody listed, and the menu tags it. |
 | **Claude builds UI only from screens.** UI work goes to the app's `ui-builder` agent; before Claude writes a page by hand, raw controls, a stylesheet or a web-only page, Claude Code stops and asks the person. | `.claude/agents/ui-builder.md`, `.claude/settings.json` → `xeplr-factory guard` (`@xeplr/ui-factory`) | A rule written in CLAUDE.md is read once and forgotten in a long task; the guard runs on every write, and updates with the package. |
 | **Every file the app keeps is under `XEPLR_DATA_DIR`** — absolute, a folder per company. | `@xeplr/actions`, `@xeplr/factory`, `api/development.env` | One folder to back up, and no company reads another's files. A relative or missing folder is refused rather than read as empty. |
@@ -195,7 +202,7 @@ growing it into a full application, each marked as a **click** in Configure UI
 or **code**.
 
 - **Clicks** — masters, forms and their lists (publishing creates the tables),
-  the side rail, users and roles, flows.
+  Home's places, users and roles, flows.
 - **Code, then a click** — everything a screen *does*: buttons, lists worked out
   from several tables (with chips, KPI cards and a date range), a record's
   details and comments, suggestions as you type, rules on save, emails after.

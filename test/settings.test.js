@@ -76,9 +76,10 @@ test('App settings: Super Admin only, a system API with its menu row, audited, m
   assert.match(read('api/migrations/0002_settings_audit.sql'), /CREATE TABLE IF NOT EXISTS "settings_audit"/);
 
   var appJsx = read('ui/src/App.jsx');
-  assert.match(appJsx, /\{ key: 'App settings', path: '\/settings\/app' \}/);
+  assert.match(read('ui/src/menu.jsx'), /\{ key: 'App settings', group: 'Settings', icon: ICONS\.gear, path: '\/settings\/app'/);
+  assert.match(appJsx, /settingsOverrides = appMenu\(\)\.filter/);
   assert.match(appJsx, /<AppSettingsPage base="\/api\/app-settings" fetch=\{authFetch\} statusUrl="\/setup\/status" \/>/);
-  assert.match(read('ui/src/menu.js'), /'App settings'/);
+  assert.match(read('ui/src/menu.jsx'), /SETTINGS_KEYS = \[[^\]]*'App settings'/);
   assert.match(read('ui/vite.config.js'), /'\/setup',/);
   assert.ok(JSON.parse(read('ui/package.json')).dependencies['@xeplr/ui-setup']);
   var pages = JSON.parse(read('ui/pages.json'));
@@ -116,11 +117,11 @@ test('Connections: one store for every app (@xeplr/connections) — migrated, mo
   assert.ok(JSON.parse(read('api/package.json')).dependencies['@xeplr/connections']);
 
   var appJsx = read('ui/src/App.jsx');
-  assert.match(appJsx, /\{ key: 'Connections', path: '\/settings\/connections' \}/);
+  assert.match(read('ui/src/menu.jsx'), /\{ key: 'Connections', group: 'Settings', icon: ICONS\.plug, path: '\/settings\/connections'/);
   assert.match(appJsx, /<Route path="\/settings\/connections" element=\{<Connections \/>\} \/>/);
   assert.match(read('ui/src/pages/Connections.jsx'), /createConnectionsApi\(\{ fetch: authFetch, base: '\/api\/connections' \}\)/);
   // The menu key is the menus row's name in @xeplr/connections' migrations-auth: exactly 'Connections'.
-  assert.match(read('ui/src/menu.js'), /'Connections',/);
+  assert.match(read('ui/src/menu.jsx'), /SETTINGS_KEYS = \[[^\]]*'Connections'/);
   assert.ok(JSON.parse(read('ui/package.json')).dependencies['@xeplr/ui-connections']);
   var pages = JSON.parse(read('ui/pages.json'));
   assert.ok(pages.webOnly.some(function (p) { return p.path === '/settings/connections' && p.menu === 'Connections' && p.reason; }));

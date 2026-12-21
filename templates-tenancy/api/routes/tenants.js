@@ -19,11 +19,13 @@ var { HTTP, STATUS } = require('@xeplr/utils/isomorphic');
 var authLib = require('@xeplr/auth');
 var tenancy = require('../tenancy');
 var { isSuperAdmin } = require('./access');
-var appDatabase = require('../db/setup');
 
 // The sign-in database, read directly — this app does not run the sign-in
 // service in its own process, it only needs its membership table.
-var auth = authLib.attach();
+// Attached on first use, never at load: in setup mode this file is loaded
+// before the database login exists, and attaching would throw.
+var attached = null;
+function auth() { return attached || (attached = authLib.attach()); }
 
 // Whoever creates one is its member, with this role: the outermost level's
 // admin, a creator below it. Roles from @xeplr/factory's access migration.
@@ -40,8 +42,8 @@ var membership = null;
 async function memberGate(req, res, next) {
   if (isSuperAdmin(req)) return next();
   if (!membership) {
-    await auth.ready();
-    membership = authLib.mtMembershipMiddleware({ userTenantsMapping: auth.model('UserTenantsMapping') });
+    await auth().ready();
+    membership = authLib.mtMembershipMiddleware({ userTenantsMapping: auth().model('UserTenantsMapping') });
   }
   return membership(req, res, next);
 }
@@ -71,11 +73,11 @@ router.use(memberGate);
 
 router.get('/:level', handle(async function(req) {
   var level = levelOf(req.params.level);
-  var knex = await appDatabase;
+  var knex = await require('../db/setup'); // here, not at load: setup mode loads this file with no database yet
   var query = knex(level.table).select('id', 'name').where('isActive', true).where(parentsOf(level)).orderBy('name');
   if (!isSuperAdmin(req)) {
-    await auth.ready();
-    var ids = await auth.conn()('userTenantsMapping')
+    await auth().ready();
+    var ids = await auth().conn()('userTenantsMapping')
       .where({ userId: req.user.id, level: level.key, isActive: true })
       .pluck('value');
     query.whereIn('id', ids);
@@ -91,11 +93,11 @@ router.post('/:level', handle(async function(req) {
   var now = new Date();
   var row = Object.assign({ id: generateId(), name: name, isActive: true, recordCreatedDate: now, recordModifiedDate: now, recordCreatedBy: who, recordModifiedBy: who }, parentsOf(level));
 
-  var knex = await appDatabase;
+  var knex = await require('../db/setup'); // here, not at load: setup mode loads this file with no database yet
   await knex(level.table).insert(row);
 
-  await auth.ready();
-  var conn = auth.conn();
+  await auth().ready();
+  var conn = auth().conn();
   var roleName = CREATOR_ROLE[Number(level.key.slice(1))] || DEEPER_ROLE;
   var role = await conn('roles').where({ name: roleName, isActive: true }).first('id');
   await conn('userTenantsMapping').insert({

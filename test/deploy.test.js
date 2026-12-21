@@ -98,13 +98,13 @@ test('the bundle carries no secret and installs from the lockfile', function () 
   ['production.env', 'SETUP_CODE', 'FIRST_LOGIN', 'node_modules/'].forEach(function (f) { assert.ok(ignore.indexOf(f) >= 0, 'api/.gitignore keeps out ' + f); });
 });
 
-test('the workflow: develop deploys the dev copy, main by button, secrets checked first', function () {
+test('the workflow: develop deploys the dev copy, main by button, secrets checked before copying', function () {
   var dir = app();
   var wf = fs.readFileSync(path.join(dir, '.github/workflows/deploy.yml'), 'utf8');
   assert.match(wf, /branches: \[develop\]/);
   assert.match(wf, /workflow_dispatch:/);
   assert.match(wf, /instance=rental-desk-dev/);
-  assert.match(wf, /vars\.DEPLOY_ROOT \|\| '\/srv\/rental-desk'/);
+  assert.match(wf, /DEPLOY_ROOT=\/srv\/rental-desk-dev; else DEPLOY_ROOT=\/srv\/rental-desk; fi/, 'the folder defaults by copy');
   ['DEPLOY_HOST', 'DEPLOY_USER', 'DEPLOY_SSH_KEY'].forEach(function (s) { assert.match(wf, new RegExp('secrets\\.' + s)); });
   assert.match(wf, /\.\/deploy\/bundle\.sh/);
   assert.match(wf, /activate\.sh' --instance/);
@@ -128,13 +128,15 @@ test('nothing to fetch from the server: the code is in the run summary, the pass
 test('ports: the repository variables win, else the env file keeps its own, else the generated port', function () {
   var dir = app();
   var wf = fs.readFileSync(path.join(dir, '.github/workflows/deploy.yml'), 'utf8');
-  // Chosen by branch in the shell, so production's never leak into dev.
-  assert.match(wf, /PROD_API_PORT: \$\{\{ vars\.API_PORT \}\}/);
-  assert.match(wf, /PROD_AUTH_PORT: \$\{\{ vars\.AUTH_PORT \}\}/);
-  assert.match(wf, /DEV_API_PORT: \$\{\{ vars\.API_DEV_PORT \}\}/);
-  assert.match(wf, /DEV_AUTH_PORT: \$\{\{ vars\.AUTH_DEV_PORT \}\}/);
-  assert.doesNotMatch(wf, /vars\.API_DEV_PORT \|\| vars\.API_PORT|vars\.API_PORT \|\| /, 'no fallback from dev to production');
-  assert.match(wf, /a port is a number from 1 to 65535/, 'checked before the build');
+  // One set of names; each copy's values come from its GitHub environment.
+  assert.match(wf, /^    environment: \$\{\{ needs\.bundle\.outputs\.target \}\}$/m, 'the deploy job runs in production or dev');
+  assert.match(wf, /API_PORT: \$\{\{ vars\.API_PORT \}\}/);
+  assert.match(wf, /AUTH_PORT: \$\{\{ vars\.AUTH_PORT \}\}/);
+  assert.doesNotMatch(wf, /_DEV_PORT|APP_DEV_URL|DEPLOY_DEV_ROOT/, 'no per-copy names');
+  assert.match(wf, /a port is a number from 1 to 65535/, 'checked before anything is copied');
+  // The bundle job has no environment, so it cannot read one's secrets: checked in the deploy job.
+  var bundleJob = wf.slice(wf.indexOf('  bundle:'), wf.indexOf('  deploy:'));
+  assert.doesNotMatch(bundleJob, /secrets\.|vars\.(API|AUTH)_PORT/);
   assert.match(wf, /\$\{API_PORT:\+ --api-port '\$API_PORT'\}\$\{AUTH_PORT:\+ --auth-port '\$AUTH_PORT'\}/, 'passed only when set');
   assert.match(wf, /activate\.sh' --instance '\$INSTANCE'\$PORTS/);
 

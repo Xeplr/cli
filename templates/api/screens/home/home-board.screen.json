@@ -1,0 +1,40 @@
+{
+  "kind": "xeplr-screen",
+  "version": 1,
+  "id": "home_board",
+  "name": "Home",
+  "units": "fraction",
+  "aspect": 0.5,
+  "width": 1600,
+  "layout": "flow",
+  "nodes": [
+    {
+      "id": "label",
+      "type": "label",
+      "x": 0.03,
+      "y": 0.04,
+      "w": 0.94,
+      "h": 0.08,
+      "z": 1,
+      "props": {
+        "text": "What would you like to do?",
+        "variant": "heading"
+      }
+    },
+    {
+      "id": "go",
+      "type": "tiles",
+      "x": 0.03,
+      "y": 0.15,
+      "w": 0.94,
+      "h": 0.8,
+      "z": 2,
+      "props": {
+        "title": "",
+        "exclude": [
+          "Home"
+        ]
+      }
+    }
+  ]
+}
