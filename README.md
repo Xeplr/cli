@@ -304,7 +304,9 @@ caller's permissions, which its `migrations-auth` grants (loaded through
 `XEPLR_AUTH_MIGRATIONS`). Its clock is `@xeplr/jobs` (`api/workflow.js`): the
 engine runs no timer, so `workflow.js` registers the engine's `jobActions`,
 starts jobs in their own database (`DB_JOBS`, `<name>_jobs`, from jobs'
-`requiredEnv`, `init({ migrate: true })`), passes `keepSchedule` and `startJob`
+`requiredEnv`, `init({ migrate: true })`), passes `keepSchedule`, `startJob` and
+`finishJob` (`jobs.finishHandedOff`: a run tells its job how it ended, so a
+schedule "since the last successful run" counts its period only on success)
 to `registerWorkflow`, and starts the jobs scheduler. The app has no jobs
 screens; the jobs only run. The designer is `@xeplr/ui-factory`'s
 `FlowDesignerPage`; the paid canvas designer (X-Flow) is not part of a
