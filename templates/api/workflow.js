@@ -53,7 +53,10 @@ module.exports = async function startWorkflow(memberGate) {
     mtMembershipGate: memberGate,
     resolveConnection: resolveConnection,
     startJob: function (jobId, body) { return jobs.trigger(jobId, body, { triggerType: 'workflow' }); },
-    keepSchedule: jobs.keepSchedule
+    keepSchedule: jobs.keepSchedule,
+    // A run tells the job that started it how it ended: a schedule "since the
+    // last successful run" counts its period only when the run succeeds.
+    finishJob: jobs.finishHandedOff
   });
 
   jobs.startScheduler();
