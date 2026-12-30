@@ -97,7 +97,7 @@ XEPLR_DATA_DIR=__DATA_DIR__
 # working without it. The sign-in service checks it at start and says so in
 # its banner: "email ✓ smtp — host:587, connected" or "✗ NOT WORKING — reason".
 # Providers: smtp | brevo | aws | azure — see @xeplr/utils' README.
-# EMAIL_PROVIDER=smtp
+# EMAIL_PROVIDER=smtp            (or brevo, or aws: Amazon SES — AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SES_FROM)
 # SMTP_HOST=
 # SMTP_PORT=587
 # SMTP_USER=
