@@ -17,6 +17,8 @@
     "start-api": "node ./bin/www"
   },
   "dependencies": {
+    "@aws-sdk/client-ses": "^3.1200.0",
+    "@aws-sdk/client-sesv2": "^3.1200.0",
     "@xeplr/actions": "^2.9.0",
     "@xeplr/auth": "^1.5.3",
     "@xeplr/base-apis": "^3.3.0",
